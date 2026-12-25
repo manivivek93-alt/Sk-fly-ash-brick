@@ -1,159 +1,186 @@
-<!doctype html>
+from pathlib import Path
+
+html = r'''<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#142d4e"><meta name="description" content="SK Fly Ash Bricks manufacturing, billing, stock and accounts management"><link rel="manifest" href="./manifest.json"><link rel="apple-touch-icon" href="./icon-192.png">
-<title>SK Fly Ash Bricks | Advanced Management</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vivek Brick ERP</title>
 <style>
-:root{--navy:#142d4e;--blue:#245b87;--gold:#d8b65b;--bg:#f2f5f9;--ink:#1d2937;--muted:#68788a;--line:#e4eaf0;--green:#16835d;--red:#b83d3d}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px system-ui,Arial,sans-serif}
-header{background:linear-gradient(115deg,#102640,#245b87);color:#fff;padding:20px max(16px,calc((100% - 1280px)/2))}
-header h1{margin:0;font-size:22px;letter-spacing:.5px}header p{margin:5px 0 0;color:#dce8f3}
-.wrap{max-width:1280px;margin:auto;padding:16px}.nav{display:flex;gap:7px;overflow:auto;padding:2px 0 12px}
-button,.tab{border:0;border-radius:8px;padding:10px 13px;background:#e5ebf2;color:var(--navy);font-weight:650;cursor:pointer;white-space:nowrap}
-button.primary,.tab.active{background:var(--navy);color:white}button.secondary{background:#e9eef4;color:#26384a}button.danger{background:#a83232;color:white}
-button:disabled{opacity:.45;cursor:not-allowed}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.card,.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:15px;box-shadow:0 2px 9px #19365408;margin-bottom:13px}
-.metric small{color:var(--muted)}.metric strong{display:block;font-size:24px;margin-top:7px;color:var(--navy);overflow-wrap:anywhere}
-h2{font-size:17px;margin:2px 0 13px;color:var(--navy)}h3{font-size:14px;margin:8px 0}
-.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-label{display:block;font-size:12px;font-weight:600;color:#536274;margin:0 0 5px}
-input,select,textarea{width:100%;padding:10px;border:1px solid #cbd5df;border-radius:7px;font-size:14px;background:#fff;color:var(--ink)}
-.field{margin-bottom:11px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
-.hint{color:var(--muted);font-size:12px;line-height:1.55}.hidden{display:none!important}.total{font-weight:750;color:var(--navy)}
-.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:12px;min-width:600px}th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{background:#edf2f7;color:#30445a;position:sticky;top:0}
-.badge{display:inline-block;padding:3px 7px;border-radius:20px;background:#e8f5ef;color:#176b4e;font-size:11px;font-weight:700}.warn{background:#fff2df;color:#8b5812}
-.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.kpi{padding:11px;border-radius:9px;background:#f4f7fa}.kpi span{display:block;color:var(--muted);font-size:11px}.kpi b{display:block;margin-top:5px;color:var(--navy)}
-.page{animation:fade .15s}@keyframes fade{from{opacity:.6}to{opacity:1}}
-@media(max-width:800px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.row3{grid-template-columns:1fr 1fr}.wrap{padding:10px}header{padding:16px}.metric strong{font-size:20px}}
-@media(max-width:520px){.row,.row3{grid-template-columns:1fr}.grid{gap:8px}.card,.panel{padding:12px}.metric strong{font-size:18px}}
-@media print{header,.nav,.no-print,button{display:none!important}body{background:white}.wrap{max-width:none;padding:0}.panel,.card{box-shadow:none;border:0} .page.hidden{display:none!important}}
-</style></head>
+:root{--navy:#172554;--blue:#1d4ed8;--bg:#f3f6fb;--ink:#172033;--muted:#64748b;--line:#e2e8f0;--green:#15803d;--red:#b91c1c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:14px Arial,Helvetica,sans-serif;color:var(--ink)}
+header{background:linear-gradient(120deg,#172554,#1e40af);color:#fff;padding:20px 24px}
+header h1{margin:0 0 5px;font-size:24px}header p{margin:0;color:#dbeafe}
+nav{display:flex;gap:6px;overflow:auto;background:#fff;padding:10px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+nav button{border:0;background:#eff4ff;color:#1e3a8a;padding:10px 13px;border-radius:8px;white-space:nowrap;cursor:pointer;font-weight:600}
+nav button.active{background:var(--blue);color:white}
+main{max-width:1250px;margin:22px auto;padding:0 16px}.page{display:none}.page.active{display:block}
+h2{margin:0 0 15px;font-size:21px}h3{margin:0 0 12px;font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:18px}
+.card,.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:0 2px 7px #0f172a08}
+.metric small{color:var(--muted);display:block;margin-bottom:8px}.metric strong{font-size:23px}
+.panel{margin-bottom:16px}.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+label{display:block;font-weight:600;font-size:12px;color:#475569;margin-bottom:5px}
+input,select,textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;font:inherit;color:var(--ink)}
+textarea{min-height:65px;resize:vertical}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
+button.primary,button.secondary,button.danger{border:0;border-radius:7px;padding:10px 14px;cursor:pointer;font-weight:600}
+.primary{background:var(--blue);color:#fff}.secondary{background:#e2e8f0;color:#1e293b}.danger{background:#fee2e2;color:#991b1b}
+table{width:100%;border-collapse:collapse;min-width:650px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line)}th{background:#f8fafc;color:#475569;font-size:12px}
+.tablewrap{overflow:auto}.muted{color:var(--muted)}.right{text-align:right}.total{font-weight:700;font-size:17px;margin-top:12px}
+.notice{padding:11px 13px;background:#eff6ff;border-left:3px solid var(--blue);border-radius:6px;color:#1e3a8a;margin:12px 0}
+.status{font-size:12px;color:var(--green);font-weight:600}footer{text-align:center;color:var(--muted);padding:25px}
+@media(max-width:600px){header{padding:17px}header h1{font-size:20px}main{margin:15px auto}.metric strong{font-size:20px}}
+@media print{nav,.no-print,header p{display:none!important}body{background:white}.page{display:none!important}.page.active{display:block!important}.panel,.card{box-shadow:none}}
+</style>
+</head>
 <body>
-<header><h1>SK FLY ASH BRICKS</h1><p>Manufacturing • Billing • Stock • Customer Accounts | Non-GST Edition</p></header>
-<div class="wrap">
-<nav class="nav no-print">
-<button class="tab active" data-page="dashboard">Dashboard</button><button class="tab" data-page="billing">Billing</button><button class="tab" data-page="production">Production</button><button class="tab" data-page="stock">Stock</button><button class="tab" data-page="customers">Customers</button><button class="tab" data-page="collections">Collections</button><button class="tab" data-page="expenses">Expenses</button><button class="tab" data-page="reports">Reports</button><button class="tab" data-page="backup">Backup</button>
+<header><h1>Vivek Brick ERP</h1><p>SK Fly Ash Bricks · Manufacturing · Billing · Stock · Customer Accounts</p></header>
+<nav id="nav">
+<button class="active" data-page="dashboard">Dashboard</button><button data-page="billing">Billing</button>
+<button data-page="production">Production</button><button data-page="stock">Stock & Damage</button>
+<button data-page="customers">Customers</button><button data-page="collections">Collections</button>
+<button data-page="expenses">Expenses</button><button data-page="reports">Reports</button><button data-page="backup">Backup</button>
 </nav>
-<section id="dashboard" class="page">
+<main>
+<section id="dashboard" class="page active">
+<h2>Business dashboard</h2>
 <div class="grid">
-<div class="card metric"><small>Current / Closing Stock (bricks)</small><strong id="mStock">0</strong></div>
-<div class="card metric"><small>Total Production</small><strong id="mProd">0</strong></div>
-<div class="card metric"><small>Total Sales Value</small><strong id="mSales">₹0</strong></div>
-<div class="card metric"><small>Customer Pending</small><strong id="mDue">₹0</strong></div>
+<div class="card metric"><small>Current stock (bricks)</small><strong id="mStock">0</strong></div>
+<div class="card metric"><small>Total production</small><strong id="mProduction">0</strong></div>
+<div class="card metric"><small>Total sales value</small><strong id="mSales">₹0</strong></div>
+<div class="card metric"><small>Customer pending</small><strong id="mPending">₹0</strong></div>
+<div class="card metric"><small>Total collections</small><strong id="mCollections">₹0</strong></div>
+<div class="card metric"><small>Total expenses</small><strong id="mExpenses">₹0</strong></div>
 </div>
-<div class="panel"><h2>Business overview</h2><div class="kpis">
-<div class="kpi"><span>Today's sales</span><b id="todaySales">₹0</b></div><div class="kpi"><span>This week's sales</span><b id="weekSales">₹0</b></div><div class="kpi"><span>Total collections</span><b id="allCollections">₹0</b></div>
-<div class="kpi"><span>Total expenses</span><b id="allExpenses">₹0</b></div><div class="kpi"><span>Today's production</span><b id="todayProduction">0</b></div><div class="kpi"><span>Damaged / rejected</span><b id="damageMetric">0</b></div>
-</div><p class="hint">Stock formula: Opening stock + production − billed dispatch − damaged / rejected quantity. Sales and collections are tracked separately.</p>
-<div class="actions no-print"><button class="primary" onclick="showPage('billing')">+ Create Bill</button><button onclick="showPage('production')">+ Add Production</button><button onclick="showPage('collections')">+ Collection</button><button onclick="showPage('expenses')">+ Expense</button></div></div>
-<div class="panel"><h2>Recent bills</h2><div id="recentBills" class="tablewrap"></div></div>
+<div class="panel"><h3>Stock by product</h3><div class="tablewrap"><table><thead><tr><th>Product</th><th>Opening</th><th>Produced</th><th>Sold</th><th>Damaged</th><th>Available</th></tr></thead><tbody id="dashStock"></tbody></table></div></div>
+<div class="panel"><h3>Recent bills</h3><div class="tablewrap"><table><thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th>Type</th><th>Total</th><th>Balance</th></tr></thead><tbody id="recentBills"></tbody></table></div></div>
 </section>
-<section id="billing" class="page hidden">
-<div class="panel"><h2>Create Customer Bill</h2>
-<div class="row"><div class="field"><label>Invoice number</label><input id="invNo" placeholder="Auto-generated if blank"></div><div class="field"><label>Date</label><input id="invDate" type="date"></div></div>
-<div class="row"><div class="field"><label>Customer name</label><input id="billCustomer" list="customerNames" placeholder="Customer name"><datalist id="customerNames"></datalist></div><div class="field"><label>Mobile number</label><input id="billMobile" inputmode="numeric" placeholder="Mobile"></div></div>
-<div class="row"><div class="field"><label>Product</label><input value="6-inch Fly Ash Bricks" readonly></div><div class="field"><label>Quantity (bricks)</label><input id="billQty" type="number" min="1" step="1" value="1000"></div></div>
-<div class="row"><div class="field"><label>Rate per brick (₹)</label><input id="billRate" type="number" min="0" step=".01" value="0"></div><div class="field"><label>Amount received now (₹)</label><input id="billPaid" type="number" min="0" step=".01" value="0"></div></div>
-<div class="field"><label>Payment mode</label><select id="billMode"><option>Cash</option><option>UPI</option><option>Bank Transfer</option><option>Credit</option><option>Other</option></select></div>
-<p class="total" id="billCalc">Bill total: ₹0.00 | Balance: ₹0.00</p><div class="actions no-print"><button class="primary" onclick="saveBill()">Save Bill & Reduce Stock</button><button class="secondary" onclick="printLatestBill()">Print Last Bill</button></div>
-<p class="hint">Non-GST invoice. Saving a bill reduces stock and records any initial payment in the collection register.</p></div><div class="panel"><h2>Bill register</h2><div id="billTable" class="tablewrap"></div></div>
-</section>
-<section id="production" class="page hidden"><div class="panel"><h2>Daily Production Entry</h2>
-<div class="row"><div class="field"><label>Date</label><input id="prodDate" type="date"></div><div class="field"><label>Quantity produced (bricks)</label><input id="prodQty" type="number" min="1" step="1"></div></div>
-<h3>Production cost details</h3><div class="row3"><div class="field"><label>Raw materials (₹)</label><input id="rawCost" type="number" min="0" value="0"></div><div class="field"><label>Labour wages (₹)</label><input id="prodLabour" type="number" min="0" value="0"></div><div class="field"><label>Power / fuel (₹)</label><input id="prodFuel" type="number" min="0" value="0"></div></div>
-<div class="row"><div class="field"><label>Other production cost (₹)</label><input id="prodOther" type="number" min="0" value="0"></div><div class="field"><label>Remarks / shift / batch</label><input id="prodNote"></div></div>
-<p class="total" id="prodCostCalc">Total production cost: ₹0.00</p><button class="primary no-print" onclick="saveProduction()">Save Production</button></div><div class="panel"><h2>Production register</h2><div id="prodTable" class="tablewrap"></div></div></section>
-<section id="stock" class="page hidden"><div class="panel"><h2>Stock Management – 6-inch Bricks</h2>
-<div class="row"><div class="field"><label>Opening stock (bricks)</label><input id="openingStock" type="number" min="0" step="1"></div><div class="field"><label>Total damaged / rejected bricks</label><input id="damageQty" type="number" min="0" step="1"></div></div>
-<button class="primary no-print" onclick="saveStockSettings()">Save Stock Settings</button><hr style="border:0;border-top:1px solid #e4eaf0;margin:16px 0"><div id="stockSummary"></div>
-<h3>Stock adjustment / damage log</h3><div class="row"><div class="field"><label>Date</label><input id="damageDate" type="date"></div><div class="field"><label>New damage quantity to add</label><input id="damageAdd" type="number" min="1" step="1"></div></div><div class="field"><label>Reason / notes</label><input id="damageNote" placeholder="Broken, rejected, etc."></div><button class="secondary no-print" onclick="addDamage()">Add Damage Entry</button><div id="damageTable" class="tablewrap" style="margin-top:12px"></div>
-<p class="hint">Opening stock is a one-time starting balance. Damage entries are added to the damage total. Do not enter the same damage again in both places.</p></div></section>
-<section id="customers" class="page hidden"><div class="panel"><h2>Customer Master</h2><div class="row"><div class="field"><label>Customer name</label><input id="custName"></div><div class="field"><label>Mobile</label><input id="custMobile" inputmode="numeric"></div></div><div class="field"><label>Address</label><textarea id="custAddress" rows="2"></textarea></div><button class="primary no-print" onclick="saveCustomer()">Save Customer</button></div><div class="panel"><h2>Customer list & outstanding</h2><div id="customerTable" class="tablewrap"></div></div></section>
-<section id="collections" class="page hidden"><div class="panel"><h2>Record Customer Collection</h2><div class="row"><div class="field"><label>Date</label><input id="colDate" type="date"></div><div class="field"><label>Customer name</label><input id="colCustomer" list="customerNames"></div></div><div class="row"><div class="field"><label>Amount received (₹)</label><input id="colAmount" type="number" min=".01" step=".01"></div><div class="field"><label>Payment mode</label><select id="colMode"><option>Cash</option><option>UPI</option><option>Bank Transfer</option><option>Other</option></select></div></div><div class="field"><label>Reference / notes</label><input id="colNote"></div><button class="primary no-print" onclick="saveCollection()">Save Collection</button></div><div class="panel"><h2>Collection register</h2><div id="collectionTable" class="tablewrap"></div></div></section>
-<section id="expenses" class="page hidden"><div class="panel"><h2>Record Business Expense</h2><div class="row"><div class="field"><label>Date</label><input id="expDate" type="date"></div><div class="field"><label>Category</label><select id="expCategory"><option>Labour Wages</option><option>Transport Charges</option><option>Diesel / Fuel</option><option>Raw Materials</option><option>Electricity</option><option>Repairs & Maintenance</option><option>Loading / Unloading</option><option>Other</option></select></div></div><div class="row"><div class="field"><label>Paid to / description</label><input id="expDesc"></div><div class="field"><label>Amount (₹)</label><input id="expAmount" type="number" min=".01" step=".01"></div></div><div class="field"><label>Payment mode</label><select id="expMode"><option>Cash</option><option>UPI</option><option>Bank Transfer</option><option>Other</option></select></div><button class="primary no-print" onclick="saveExpense()">Save Expense</button><p class="hint">If labour, fuel or raw-material cost was already entered in a production entry, do not enter that same payment again here, or expenses will be double-counted.</p></div><div class="panel"><h2>Expense register</h2><div id="expenseTable" class="tablewrap"></div></section>
-<section id="reports" class="page hidden"><div class="panel"><h2>Business Reports</h2><div class="row"><div class="field"><label>From date</label><input id="reportFrom" type="date"></div><div class="field"><label>To date</label><input id="reportTo" type="date"></div></div><div class="actions no-print"><button class="primary" onclick="renderReports()">Apply Date Filter</button><button onclick="clearReportFilter()">Clear Filter</button><button onclick="window.print()">Print Report</button></div><div id="reportSummary"></div><div id="reportTables"></div></div></section>
-<section id="backup" class="page hidden"><div class="panel"><h2>Backup & Data Safety</h2><p>Download a full JSON backup regularly and keep a copy outside this device. Restore replaces the data stored in this browser.</p><div class="actions no-print"><button class="primary" onclick="backupJSON()">Download Full Backup (JSON)</button><button onclick="exportCSV()">Download CSV Report</button><label style="display:inline-block;padding:10px;background:#e8edf3;border-radius:8px;cursor:pointer;font-weight:650">Restore JSON Backup<input type="file" accept=".json,application/json" onchange="restoreJSON(event)" hidden></label></div><p class="hint">Data is stored in this browser's local storage. Clearing browser data, changing device or browser may remove access to it. Use JSON backup to move data between devices. This version does not automatically sync between mobile and computer.</p><p id="backupStatus" class="hint"></p></div></section>
-</div>
-<script>
-const KEY='skfab_v1';
-const blank={opening:0,damage:0,production:[],bills:[],customers:[],collections:[],expenses:[],damageLog:[]};
-function loadDB(){try{const old=JSON.parse(localStorage.getItem(KEY)||'null');return old&&typeof old==='object'?{...blank,...old,production:old.production||[],bills:old.bills||[],customers:old.customers||[],collections:old.collections||[],expenses:old.expenses||[],damageLog:old.damageLog||[]}:structuredClone(blank)}catch(e){return structuredClone(blank)}}
-let db=loadDB();
-const today=new Date().toLocaleDateString('en-CA');
-['invDate','prodDate','colDate','expDate','damageDate','reportTo'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=today});
-function save(){localStorage.setItem(KEY,JSON.stringify(db));render()}
-function num(id){return Number(document.getElementById(id).value||0)}
-function money(n){return '₹'+Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}
-function qty(n){return Number(n||0).toLocaleString('en-IN')}
-function sum(a,fn){return a.reduce((s,x)=>s+fn(x),0)}
-function stock(){return Number(db.opening||0)+sum(db.production,x=>Number(x.qty||0))-sum(db.bills,x=>Number(x.qty||0))-Number(db.damage||0)}
-function totalSales(){return sum(db.bills,x=>Number(x.total||0))}
-function totalCollected(){return sum(db.collections,x=>Number(x.amount||0))}
-function totalDue(){return Math.max(0,totalSales()-totalCollected())}
-function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function table(headers,rows){if(!rows.length)return '<p class="hint">No entries yet.</p>';return '<table><thead><tr>'+headers.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table>'}
-function addCustomerIfMissing(name,mobile=''){if(!db.customers.some(c=>c.name.toLowerCase()===name.toLowerCase()))db.customers.push({name,mobile,address:''});else if(mobile){let c=db.customers.find(c=>c.name.toLowerCase()===name.toLowerCase());if(!c.mobile)c.mobile=mobile}}
-function saveBill(){let name=document.getElementById('billCustomer').value.trim(),q=num('billQty'),rate=num('billRate'),paid=num('billPaid'),total=q*rate;if(!name||!Number.isInteger(q)||q<=0||rate<0||paid<0){alert('Enter customer, whole-number quantity and valid rate / payment.');return}if(q>stock()){alert('Insufficient stock. Current stock: '+qty(stock()));return}if(paid>total){alert('Received amount cannot exceed bill total.');return}
-let inv=document.getElementById('invNo').value.trim()||'SK-'+String(db.bills.length+1).padStart(4,'0');if(db.bills.some(b=>b.inv===inv)){alert('Invoice number already exists.');return}
-let b={inv,date:document.getElementById('invDate').value||today,name,mobile:document.getElementById('billMobile').value.trim(),qty:q,rate,total,paid,mode:document.getElementById('billMode').value};db.bills.push(b);addCustomerIfMissing(name,b.mobile);if(paid>0)db.collections.push({date:b.date,name,amount:paid,mode:b.mode,note:'Initial payment '+inv});db.lastBill=inv;save();alert('Bill saved successfully. Stock updated.');}
-function saveProduction(){let q=num('prodQty');if(!Number.isInteger(q)||q<=0){alert('Enter a valid whole-number production quantity.');return}let costs={raw:num('rawCost'),labour:num('prodLabour'),fuel:num('prodFuel'),other:num('prodOther')};if(Object.values(costs).some(x=>x<0)){alert('Costs cannot be negative.');return}db.production.push({date:document.getElementById('prodDate').value||today,qty:q,cost:Object.values(costs).reduce((a,b)=>a+b,0),costs,note:document.getElementById('prodNote').value});save();['prodQty','prodNote'].forEach(id=>document.getElementById(id).value='');alert('Production saved.')}
-function saveStockSettings(){let op=num('openingStock'),dam=num('damageQty');if(!Number.isInteger(op)||!Number.isInteger(dam)||op<0||dam<0){alert('Enter valid whole-number stock quantities.');return}db.opening=op;db.damage=dam;save();alert('Stock settings saved.')}
-function addDamage(){let q=num('damageAdd');if(!Number.isInteger(q)||q<=0){alert('Enter damage quantity.');return}db.damageLog.push({date:document.getElementById('damageDate').value||today,qty:q,note:document.getElementById('damageNote').value});db.damage=Number(db.damage||0)+q;document.getElementById('damageQty').value=db.damage;document.getElementById('damageAdd').value='';document.getElementById('damageNote').value='';save();alert('Damage entry added.')}
-function saveCustomer(){let name=document.getElementById('custName').value.trim();if(!name){alert('Enter customer name.');return}if(db.customers.some(c=>c.name.toLowerCase()===name.toLowerCase())){alert('Customer already exists.');return}db.customers.push({name,mobile:document.getElementById('custMobile').value,address:document.getElementById('custAddress').value});['custName','custMobile','custAddress'].forEach(x=>document.getElementById(x).value='');save()}
-function customerDue(name){let billed=sum(db.bills.filter(b=>b.name.toLowerCase()===name.toLowerCase()),b=>b.total);let collected=sum(db.collections.filter(c=>c.name.toLowerCase()===name.toLowerCase()),c=>c.amount);return billed-collected}
-function saveCollection(){let name=document.getElementById('colCustomer').value.trim(),amount=num('colAmount');if(!name||amount<=0){alert('Enter customer and a valid collection amount.');return}let due=customerDue(name);if(amount>due+0.001&&!confirm('This collection is more than the current pending balance ('+money(due)+'). Save it anyway?'))return;db.collections.push({date:document.getElementById('colDate').value||today,name,amount,mode:document.getElementById('colMode').value,note:document.getElementById('colNote').value});['colAmount','colNote'].forEach(x=>document.getElementById(x).value='');save();alert('Collection saved.')}
-function saveExpense(){let amount=num('expAmount');if(amount<=0){alert('Enter a valid expense amount.');return}db.expenses.push({date:document.getElementById('expDate').value||today,cat:document.getElementById('expCategory').value,desc:document.getElementById('expDesc').value,amount,mode:document.getElementById('expMode').value});document.getElementById('expAmount').value='';document.getElementById('expDesc').value='';save();alert('Expense saved.')}
-function printLatestBill(){let b=db.bills.find(x=>x.inv===db.lastBill)||db.bills[db.bills.length-1];if(!b){alert('Save a bill first.');return}let collected=sum(db.collections.filter(x=>x.name.toLowerCase()===b.name.toLowerCase()),x=>x.amount);let w=window.open('','_blank');if(!w){alert('Allow pop-ups to print invoice.');return}w.document.write(`<html><head><title>${esc(b.inv)}</title><style>body{font:15px Arial;padding:28px;color:#222}h1{text-align:center;margin-bottom:4px}.sub{text-align:center}.line{border-top:1px solid #555;margin:18px 0}table{width:100%;border-collapse:collapse}td,th{padding:10px;border-bottom:1px solid #ddd;text-align:left}.right{text-align:right}</style></head><body><h1>SK FLY ASH BRICKS</h1><div class="sub">QUALITY CEMENT FLY ASH BRICKS<br><b>NON-GST INVOICE</b></div><div class="line"></div><p><b>Invoice:</b> ${esc(b.inv)} &nbsp; <b>Date:</b> ${esc(b.date)}</p><p><b>Customer:</b> ${esc(b.name)} &nbsp; <b>Mobile:</b> ${esc(b.mobile)}</p><table><tr><th>Description</th><th>Qty</th><th>Rate</th><th>Amount</th></tr><tr><td>6-inch Fly Ash Bricks</td><td>${qty(b.qty)}</td><td>${money(b.rate)}</td><td>${money(b.total)}</td></tr></table><p class="right">Total: <b>${money(b.total)}</b></p><p class="right">Paid on this bill: ${money(b.paid)}</p><p class="right">Balance on this bill: <b>${money(b.total-b.paid)}</b></p><br><p>Customer Signature ____________________</p><p>Authorized Signature __________________</p><script>window.onload=()=>window.print()<\\/script>
-<script>
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js')
-      .then(reg => console.log('SK Fly Ash Bricks offline support ready.', reg))
-      .catch(err => console.error('Service Worker registration failed:', err));
-  });
-}
-</script>
 
-</body></html>`);w.document.close()}
-function dateInRange(d,from,to){return (!from||d>=from)&&(!to||d<=to)}
-function weekStart(d){let x=new Date(d+'T12:00:00');let day=(x.getDay()+6)%7;x.setDate(x.getDate()-day);return x.toLocaleDateString('en-CA')}
-function render(){let prod=sum(db.production,x=>Number(x.qty||0)),sales=totalSales(),collections=totalCollected(),expenses=sum(db.expenses,x=>x.amount);
-document.getElementById('mStock').textContent=qty(stock());document.getElementById('mProd').textContent=qty(prod);document.getElementById('mSales').textContent=money(sales);document.getElementById('mDue').textContent=money(totalDue());
-document.getElementById('todaySales').textContent=money(sum(db.bills.filter(x=>x.date===today),x=>x.total));document.getElementById('weekSales').textContent=money(sum(db.bills.filter(x=>x.date>=weekStart(today)&&x.date<=today),x=>x.total));document.getElementById('allCollections').textContent=money(collections);document.getElementById('allExpenses').textContent=money(expenses);document.getElementById('todayProduction').textContent=qty(sum(db.production.filter(x=>x.date===today),x=>x.qty));document.getElementById('damageMetric').textContent=qty(db.damage);
-document.getElementById('recentBills').innerHTML=table(['Invoice','Date','Customer','Qty','Total','Paid','Balance'],db.bills.slice(-6).reverse().map(b=>`<tr><td>${esc(b.inv)}</td><td>${esc(b.date)}</td><td>${esc(b.name)}</td><td>${qty(b.qty)}</td><td>${money(b.total)}</td><td>${money(b.paid)}</td><td>${money(b.total-b.paid)}</td></tr>`));
-document.getElementById('billTable').innerHTML=table(['Invoice','Date','Customer','Qty','Rate','Total','Paid at bill','Balance'],db.bills.slice().reverse().map(b=>`<tr><td>${esc(b.inv)}</td><td>${esc(b.date)}</td><td>${esc(b.name)}</td><td>${qty(b.qty)}</td><td>${money(b.rate)}</td><td>${money(b.total)}</td><td>${money(b.paid)}</td><td>${money(b.total-b.paid)}</td></tr>`));
-document.getElementById('prodTable').innerHTML=table(['Date','Quantity','Raw material','Labour','Power / fuel','Other','Total cost','Remarks'],db.production.slice().reverse().map(x=>{let c=x.costs||{raw:x.cost||0,labour:0,fuel:0,other:0};return `<tr><td>${esc(x.date)}</td><td>${qty(x.qty)}</td><td>${money(c.raw)}</td><td>${money(c.labour)}</td><td>${money(c.fuel)}</td><td>${money(c.other)}</td><td>${money(x.cost)}</td><td>${esc(x.note)}</td></tr>`}));
-document.getElementById('openingStock').value=db.opening||0;document.getElementById('damageQty').value=db.damage||0;
-document.getElementById('stockSummary').innerHTML=`<div class="kpis"><div class="kpi"><span>Opening stock</span><b>${qty(db.opening)}</b></div><div class="kpi"><span>Produced</span><b>${qty(prod)}</b></div><div class="kpi"><span>Dispatched / sold</span><b>${qty(sum(db.bills,x=>x.qty))}</b></div><div class="kpi"><span>Damaged / rejected</span><b>${qty(db.damage)}</b></div><div class="kpi"><span>Current stock</span><b>${qty(stock())} bricks</b></div></div>`;
-document.getElementById('damageTable').innerHTML=table(['Date','Damage quantity','Reason'],db.damageLog.slice().reverse().map(x=>`<tr><td>${esc(x.date)}</td><td>${qty(x.qty)}</td><td>${esc(x.note)}</td></tr>`));
-document.getElementById('customerTable').innerHTML=table(['Customer','Mobile','Total billed','Collected','Pending','Address'],db.customers.map(c=>{let billed=sum(db.bills.filter(b=>b.name.toLowerCase()===c.name.toLowerCase()),b=>b.total),col=sum(db.collections.filter(x=>x.name.toLowerCase()===c.name.toLowerCase()),x=>x.amount);return `<tr><td>${esc(c.name)}</td><td>${esc(c.mobile)}</td><td>${money(billed)}</td><td>${money(col)}</td><td><b>${money(billed-col)}</b></td><td>${esc(c.address)}</td></tr>`}));
-document.getElementById('customerNames').innerHTML=db.customers.map(c=>`<option value="${esc(c.name)}">`).join('');
-document.getElementById('collectionTable').innerHTML=table(['Date','Customer','Amount','Mode','Notes'],db.collections.slice().reverse().map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.name)}</td><td>${money(x.amount)}</td><td>${esc(x.mode)}</td><td>${esc(x.note)}</td></tr>`));
-document.getElementById('expenseTable').innerHTML=table(['Date','Category','Description','Amount','Mode'],db.expenses.slice().reverse().map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.cat)}</td><td>${esc(x.desc)}</td><td>${money(x.amount)}</td><td>${esc(x.mode)}</td></tr>`));
-renderReports();}
-function renderReports(){let from=document.getElementById('reportFrom').value,to=document.getElementById('reportTo').value;let bills=db.bills.filter(x=>dateInRange(x.date,from,to)),prods=db.production.filter(x=>dateInRange(x.date,from,to)),cols=db.collections.filter(x=>dateInRange(x.date,from,to)),exps=db.expenses.filter(x=>dateInRange(x.date,from,to));let sv=sum(bills,x=>x.total),cv=sum(cols,x=>x.amount),ev=sum(exps,x=>x.amount),pc=sum(prods,x=>x.cost);
-document.getElementById('reportSummary').innerHTML=`<div class="kpis"><div class="kpi"><span>Sales value</span><b>${money(sv)}</b></div><div class="kpi"><span>Collections</span><b>${money(cv)}</b></div><div class="kpi"><span>Production quantity</span><b>${qty(sum(prods,x=>x.qty))} bricks</b></div><div class="kpi"><span>Production cost recorded</span><b>${money(pc)}</b></div><div class="kpi"><span>Other expenses recorded</span><b>${money(ev)}</b></div><div class="kpi"><span>Overall customer pending</span><b>${money(totalDue())}</b></div></div><p class="hint">Period: ${from||'All dates'} to ${to||'All dates'}. Production costs and expense entries are shown separately. Avoid recording the same cost in both sections.</p>`;
-document.getElementById('reportTables').innerHTML='<h3>Sales by date</h3>'+table(['Date','Bills','Bricks dispatched','Sales value'],Object.entries(groupBy(bills,'date')).sort().reverse().map(([d,a])=>`<tr><td>${esc(d)}</td><td>${a.length}</td><td>${qty(sum(a,x=>x.qty))}</td><td>${money(sum(a,x=>x.total))}</td></tr>`))+'<h3>Expenses by category</h3>'+table(['Category','Amount'],Object.entries(exps.reduce((o,x)=>(o[x.cat]=(o[x.cat]||0)+x.amount,o),{})).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${money(v)}</td></tr>`));}
-function groupBy(a,k){return a.reduce((o,x)=>((o[x[k]]??=[]).push(x),o),{})}
-function clearReportFilter(){document.getElementById('reportFrom').value='';document.getElementById('reportTo').value='';renderReports()}
-function showPage(id){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('hidden',x.id!==id));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.page===id))}
-document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
-function download(name,data,type){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([data],{type}));a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)}
-function exportCSV(){let lines=[['Type','Date','Reference','Name','Quantity','Amount','Notes']];db.production.forEach(x=>lines.push(['Production',x.date,'','',x.qty,x.cost,x.note]));db.bills.forEach(x=>lines.push(['Bill',x.date,x.inv,x.name,x.qty,x.total,'']));db.collections.forEach(x=>lines.push(['Collection',x.date,'',x.name,'',x.amount,x.note]));db.expenses.forEach(x=>lines.push(['Expense',x.date,'',x.desc,'',x.amount,x.cat]));let csv=lines.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');download('SK_Fly_Ash_Bricks_Report.csv',csv,'text/csv;charset=utf-8')}
-function backupJSON(){download('SK_Fly_Ash_Bricks_Backup_'+today+'.json',JSON.stringify(db,null,2),'application/json');document.getElementById('backupStatus').textContent='Backup download requested: '+new Date().toLocaleString()}
-function restoreJSON(e){let f=e.target.files&&e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!x||typeof x!=='object'||!Array.isArray(x.bills)||!Array.isArray(x.production))throw Error('Invalid');if(!confirm('This replaces all current SK Fly Ash Bricks data in this browser. Continue?'))return;db={...blank,...x,production:x.production||[],bills:x.bills||[],customers:x.customers||[],collections:x.collections||[],expenses:x.expenses||[],damageLog:x.damageLog||[]};save();alert('Backup restored successfully.')}catch(err){alert('Invalid or unsupported backup file. Current data was not changed.')}finally{e.target.value=''}};r.readAsText(f)}
-['billQty','billRate','billPaid'].forEach(id=>document.getElementById(id).addEventListener('input',()=>{let t=num('billQty')*num('billRate'),p=num('billPaid');document.getElementById('billCalc').textContent='Bill total: '+money(t)+' | Balance: '+money(Math.max(0,t-p))}));
-['rawCost','prodLabour','prodFuel','prodOther'].forEach(id=>document.getElementById(id).addEventListener('input',()=>{let t=['rawCost','prodLabour','prodFuel','prodOther'].reduce((s,x)=>s+num(x),0);document.getElementById('prodCostCalc').textContent='Total production cost: '+money(t)}));
+<section id="billing" class="page">
+<h2>Create customer bill</h2>
+<div class="panel">
+<div class="formgrid">
+<div><label>Invoice number</label><input id="invoiceNo" readonly></div>
+<div><label>Bill date</label><input id="billDate" type="date"></div>
+<div><label>Customer</label><select id="billCustomer"></select></div>
+<div><label>Billing type</label><select id="billType"><option value="Non-GST">Non-GST</option><option value="GST">GST</option></select></div>
+<div><label>Product</label><select id="billProduct"><option>4 inch fly ash bricks</option><option>6 inch fly ash bricks</option><option>8 inch fly ash bricks</option></select></div>
+<div><label>Quantity (bricks)</label><input id="billQty" type="number" min="1" value="100"></div>
+<div><label>Rate per brick (₹)</label><input id="billRate" type="number" min="0" step=".01" value="6"></div>
+<div id="gstField"><label>GST rate (%)</label><select id="gstRate"><option value="5">5%</option><option value="12">12%</option><option value="18">18%</option></select></div>
+<div><label>Amount received now (₹)</label><input id="billPaid" type="number" min="0" step=".01" value="0"></div>
+<div><label>Payment mode</label><select id="billMode"><option>Cash</option><option>UPI</option><option>Bank Transfer</option><option>Credit</option><option>Other</option></select></div>
+</div>
+<div class="total" id="billCalc">Bill total: ₹600.00 | Balance: ₹600.00</div>
+<div class="actions"><button class="primary" id="saveBill">Save bill & reduce stock</button><button class="secondary" id="printBill">Print last bill</button></div>
+<p class="muted">Saving a bill reduces stock and records the initial payment in the collection register. GST settings should be confirmed with your accountant before issuing tax invoices.</p>
+</div>
+<div class="panel"><h3>Bill register</h3><div class="tablewrap"><table><thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th>Product</th><th>Qty</th><th>Type</th><th>Total</th><th>Paid</th><th>Balance</th></tr></thead><tbody id="billRows"></tbody></table></div></div>
+</section>
+
+<section id="production" class="page">
+<h2>Daily production entry</h2><div class="panel"><div class="formgrid">
+<div><label>Date</label><input id="prodDate" type="date"></div><div><label>Product</label><select id="prodProduct"><option>4 inch fly ash bricks</option><option>6 inch fly ash bricks</option><option>8 inch fly ash bricks</option></select></div>
+<div><label>Quantity produced</label><input id="prodQty" type="number" min="1"></div><div><label>Raw materials (₹)</label><input id="rawCost" type="number" min="0" value="0"></div>
+<div><label>Labour wages (₹)</label><input id="labourCost" type="number" min="0" value="0"></div><div><label>Power / fuel (₹)</label><input id="powerCost" type="number" min="0" value="0"></div>
+<div><label>Other production cost (₹)</label><input id="otherProdCost" type="number" min="0" value="0"></div><div><label>Remarks / shift / batch</label><input id="prodNotes"></div>
+</div><div class="total" id="prodTotal">Total production cost: ₹0.00</div><div class="actions"><button class="primary" id="saveProduction">Save production</button></div>
+<p class="muted">Production costs are recorded against the production entry. Do not enter the same cost again as a separate expense.</p></div>
+<div class="panel"><h3>Production register</h3><div class="tablewrap"><table><thead><tr><th>Date</th><th>Product</th><th>Quantity</th><th>Cost</th><th>Remarks</th></tr></thead><tbody id="productionRows"></tbody></table></div></div>
+</section>
+
+<section id="stock" class="page">
+<h2>Stock management</h2><div class="panel"><h3>Opening stock settings</h3><div class="formgrid" id="openingInputs"></div><div class="actions"><button class="primary" id="saveOpening">Save opening stock</button></div></div>
+<div class="panel"><h3>Add damage / rejected bricks</h3><div class="formgrid">
+<div><label>Date</label><input id="damageDate" type="date"></div><div><label>Product</label><select id="damageProduct"><option>4 inch fly ash bricks</option><option>6 inch fly ash bricks</option><option>8 inch fly ash bricks</option></select></div>
+<div><label>Quantity</label><input id="damageQty" type="number" min="1"></div><div><label>Reason / notes</label><input id="damageNotes"></div></div>
+<div class="actions"><button class="primary" id="saveDamage">Add damage entry</button></div><p class="muted">Stock = opening stock + production − billed dispatch − damaged/rejected quantity.</p></div>
+<div class="panel"><h3>Stock adjustment / damage log</h3><div class="tablewrap"><table><thead><tr><th>Date</th><th>Product</th><th>Quantity</th><th>Reason</th></tr></thead><tbody id="damageRows"></tbody></table></div></div>
+</section>
+
+<section id="customers" class="page">
+<h2>Customer master</h2><div class="panel"><div class="formgrid"><div><label>Customer name</label><input id="custName"></div><div><label>Mobile</label><input id="custMobile" inputmode="tel"></div><div><label>Address</label><input id="custAddress"></div></div><div class="actions"><button class="primary" id="saveCustomer">Save customer</button></div></div>
+<div class="panel"><h3>Customer list & outstanding</h3><div class="tablewrap"><table><thead><tr><th>Name</th><th>Mobile</th><th>Address</th><th>Total billed</th><th>Collected</th><th>Outstanding</th></tr></thead><tbody id="customerRows"></tbody></table></div></div>
+</section>
+
+<section id="collections" class="page">
+<h2>Record customer collection</h2><div class="panel"><div class="formgrid"><div><label>Date</label><input id="collectionDate" type="date"></div><div><label>Customer</label><select id="collectionCustomer"></select></div><div><label>Amount received (₹)</label><input id="collectionAmount" type="number" min=".01" step=".01"></div><div><label>Payment mode</label><select id="collectionMode"><option>Cash</option><option>UPI</option><option>Bank Transfer</option><option>Other</option></select></div><div><label>Reference / notes</label><input id="collectionNotes"></div></div><div class="actions"><button class="primary" id="saveCollection">Save collection</button></div></div>
+<div class="panel"><h3>Collection register</h3><div class="tablewrap"><table><thead><tr><th>Date</th><th>Customer</th><th>Amount</th><th>Mode</th><th>Notes</th></tr></thead><tbody id="collectionRows"></tbody></table></div></div>
+</section>
+
+<section id="expenses" class="page">
+<h2>Record business expense</h2><div class="panel"><div class="formgrid"><div><label>Date</label><input id="expenseDate" type="date"></div><div><label>Category</label><select id="expenseCategory"><option>Labour Wages</option><option>Transport Charges</option><option>Diesel / Fuel</option><option>Raw Materials</option><option>Electricity</option><option>Repairs & Maintenance</option><option>Loading / Unloading</option><option>Other</option></select></div><div><label>Paid to / description</label><input id="expenseDesc"></div><div><label>Amount (₹)</label><input id="expenseAmount" type="number" min=".01" step=".01"></div><div><label>Payment mode</label><select id="expenseMode"><option>Cash</option><option>UPI</option><option>Bank Transfer</option><option>Other</option></select></div></div><div class="actions"><button class="primary" id="saveExpense">Save expense</button></div><p class="muted">Avoid double-counting costs already entered in production records.</p></div>
+<div class="panel"><h3>Expense register</h3><div class="tablewrap"><table><thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Amount</th><th>Mode</th></tr></thead><tbody id="expenseRows"></tbody></table></div></div>
+</section>
+
+<section id="reports" class="page">
+<h2>Business reports</h2><div class="panel"><div class="formgrid"><div><label>From date</label><input id="fromDate" type="date"></div><div><label>To date</label><input id="toDate" type="date"></div></div><div class="actions no-print"><button class="primary" id="applyReport">Apply date filter</button><button class="secondary" id="clearReport">Clear filter</button><button class="secondary" onclick="window.print()">Print report</button></div></div>
+<div class="grid"><div class="card metric"><small>Sales in period</small><strong id="rSales">₹0</strong></div><div class="card metric"><small>Collections in period</small><strong id="rCollections">₹0</strong></div><div class="card metric"><small>Expenses in period</small><strong id="rExpenses">₹0</strong></div><div class="card metric"><small>Production cost in period</small><strong id="rProductionCost">₹0</strong></div></div>
+<div class="panel"><h3>Profit estimate</h3><p id="profitText">Sales value minus recorded business and production costs. This is a simple operating estimate, not a statutory profit-and-loss statement.</p></div>
+<div class="panel"><h3>Sales report</h3><div class="tablewrap"><table><thead><tr><th>Date</th><th>Invoice</th><th>Customer</th><th>Type</th><th>Amount</th></tr></thead><tbody id="reportRows"></tbody></table></div></div>
+</section>
+
+<section id="backup" class="page">
+<h2>Backup & data safety</h2><div class="panel"><p>Data is saved in this browser on this device. Download a JSON backup regularly and keep a copy outside this device. Restore replaces the current data.</p><div class="actions"><button class="primary" id="downloadBackup">Download full JSON backup</button><button class="secondary" id="downloadCSV">Download bills CSV</button><label class="secondary" style="display:inline-flex;align-items:center;cursor:pointer">Restore JSON backup <input id="restoreFile" type="file" accept=".json,application/json" style="display:none"></label></div><p class="notice">This version does not automatically sync between mobile and computer. Browser local storage is not a shared multi-user database. For multi-device use, a secure online backend and login system are required.</p><p id="backupStatus" class="status"></p></div>
+</section>
+</main>
+<footer>Vivek Brick ERP · SK Fly Ash Bricks · Local browser edition</footer>
+<script>
+const PRODUCTS=['4 inch fly ash bricks','6 inch fly ash bricks','8 inch fly ash bricks'];
+const KEY='vivek_brick_erp_v1';
+const empty=()=>({opening:{[PRODUCTS[0]]:0,[PRODUCTS[1]]:0,[PRODUCTS[2]]:0},customers:[],bills:[],production:[],damages:[],collections:[],expenses:[],nextInvoice:1});
+let db=load();
+function load(){try{return {...empty(),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){return empty()}}
+function save(){localStorage.setItem(KEY,JSON.stringify(db));render()}
+const $=id=>document.getElementById(id), num=v=>Number(v)||0, money=v=>'₹'+num(v).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>new Date().toISOString().slice(0,10);
+['billDate','prodDate','damageDate','collectionDate','expenseDate'].forEach(id=>$(id).value=today());
+function stock(p){return num(db.opening[p])+db.production.filter(x=>x.product===p).reduce((a,x)=>a+num(x.qty),0)-db.bills.filter(x=>x.product===p).reduce((a,x)=>a+num(x.qty),0)-db.damages.filter(x=>x.product===p).reduce((a,x)=>a+num(x.qty),0)}
+function customerName(id){return db.customers.find(c=>c.id===id)?.name||'Walk-in customer'}
+function customerTotals(id){let billed=db.bills.filter(b=>b.customerId===id).reduce((a,b)=>a+b.total,0),paid=db.collections.filter(c=>c.customerId===id).reduce((a,c)=>a+c.amount,0)+db.bills.filter(b=>b.customerId===id).reduce((a,b)=>a+b.paid,0);return {billed,paid,balance:billed-paid}}
+function fillCustomers(){let opts='<option value="">Walk-in / Select customer</option>'+db.customers.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');$('billCustomer').innerHTML=opts;$('collectionCustomer').innerHTML='<option value="">Select customer</option>'+db.customers.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}
+function rows(id,html){$(id).innerHTML=html||'<tr><td colspan="12" class="muted">No records yet</td></tr>'}
+function render(){
+fillCustomers();
+let totalStock=PRODUCTS.reduce((a,p)=>a+stock(p),0),production=db.production.reduce((a,x)=>a+num(x.qty),0),sales=db.bills.reduce((a,x)=>a+x.total,0),collections=db.collections.reduce((a,x)=>a+x.amount,0)+db.bills.reduce((a,x)=>a+x.paid,0),expenses=db.expenses.reduce((a,x)=>a+x.amount,0);
+$('mStock').textContent=totalStock.toLocaleString('en-IN');$('mProduction').textContent=production.toLocaleString('en-IN');$('mSales').textContent=money(sales);$('mCollections').textContent=money(collections);$('mExpenses').textContent=money(expenses);
+$('mPending').textContent=money(db.customers.reduce((a,c)=>a+customerTotals(c.id).balance,0)+db.bills.filter(b=>!b.customerId).reduce((a,b)=>a+b.total-b.paid,0));
+rows('dashStock',PRODUCTS.map(p=>`<tr><td>${p}</td><td>${num(db.opening[p])}</td><td>${db.production.filter(x=>x.product===p).reduce((a,x)=>a+x.qty,0)}</td><td>${db.bills.filter(x=>x.product===p).reduce((a,x)=>a+x.qty,0)}</td><td>${db.damages.filter(x=>x.product===p).reduce((a,x)=>a+x.qty,0)}</td><td><b>${stock(p)}</b></td></tr>`).join(''));
+rows('recentBills',db.bills.slice(-8).reverse().map(b=>`<tr><td>${esc(b.invoice)}</td><td>${b.date}</td><td>${esc(b.customer)}</td><td>${b.type}</td><td>${money(b.total)}</td><td>${money(b.total-b.paid)}</td></tr>`).join(''));
+rows('billRows',db.bills.slice().reverse().map(b=>`<tr><td>${esc(b.invoice)}</td><td>${b.date}</td><td>${esc(b.customer)}</td><td>${esc(b.product)}</td><td>${b.qty}</td><td>${b.type}</td><td>${money(b.total)}</td><td>${money(b.paid)}</td><td>${money(b.total-b.paid)}</td></tr>`).join(''));
+rows('productionRows',db.production.slice().reverse().map(x=>`<tr><td>${x.date}</td><td>${esc(x.product)}</td><td>${x.qty}</td><td>${money(x.cost)}</td><td>${esc(x.notes)}</td></tr>`).join(''));
+rows('damageRows',db.damages.slice().reverse().map(x=>`<tr><td>${x.date}</td><td>${esc(x.product)}</td><td>${x.qty}</td><td>${esc(x.notes)}</td></tr>`).join(''));
+rows('customerRows',db.customers.map(c=>{let t=customerTotals(c.id);return `<tr><td>${esc(c.name)}</td><td>${esc(c.mobile)}</td><td>${esc(c.address)}</td><td>${money(t.billed)}</td><td>${money(t.paid)}</td><td>${money(t.balance)}</td></tr>`}).join(''));
+rows('collectionRows',db.collections.slice().reverse().map(x=>`<tr><td>${x.date}</td><td>${esc(customerName(x.customerId))}</td><td>${money(x.amount)}</td><td>${esc(x.mode)}</td><td>${esc(x.notes)}</td></tr>`).join(''));
+rows('expenseRows',db.expenses.slice().reverse().map(x=>`<tr><td>${x.date}</td><td>${esc(x.category)}</td><td>${esc(x.desc)}</td><td>${money(x.amount)}</td><td>${esc(x.mode)}</td></tr>`).join(''));
+makeInvoice();calcBill();calcProd();report();
+}
+function makeInvoice(){$('invoiceNo').value='SK-'+String(db.nextInvoice).padStart(4,'0')}
+function calcBill(){let subtotal=num($('billQty').value)*num($('billRate').value),tax=$('billType').value==='GST'?subtotal*num($('gstRate').value)/100:0,total=subtotal+tax,paid=num($('billPaid').value);$('gstField').style.display=$('billType').value==='GST'?'block':'none';$('billCalc').textContent=`Subtotal: ${money(subtotal)} | GST: ${money(tax)} | Bill total: ${money(total)} | Balance: ${money(total-paid)}`}
+function calcProd(){let c=['rawCost','labourCost','powerCost','otherProdCost'].reduce((a,id)=>a+num($(id).value),0);$('prodTotal').textContent='Total production cost: '+money(c)}
+document.querySelectorAll('#nav button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('#nav button').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));b.classList.add('active');$(b.dataset.page).classList.add('active');if(b.dataset.page==='reports')report()}));
+['billQty','billRate','billPaid','billType','gstRate'].forEach(id=>$(id).addEventListener('input',calcBill));
+['rawCost','labourCost','powerCost','otherProdCost'].forEach(id=>$(id).addEventListener('input',calcProd));
+$('saveBill').onclick=()=>{let customerId=$('billCustomer').value||null,p=$('billProduct').value,qty=num($('billQty').value),rate=num($('billRate').value),paid=num($('billPaid').value),subtotal=qty*rate,tax=$('billType').value==='GST'?subtotal*num($('gstRate').value)/100:0,total=subtotal+tax;if(!qty||qty<1||rate<0)return alert('Enter a valid quantity and rate.');if(qty>stock(p))return alert(`Insufficient stock. Available ${stock(p)} bricks.`);if(paid>total)return alert('Received amount cannot exceed bill total.');if(!customerId&&!confirm('No customer selected. Save as walk-in customer?'))return;let b={invoice:$('invoiceNo').value,date:$('billDate').value,customerId,customer:customerName(customerId),type:$('billType').value,product:p,qty,rate,subtotal,tax,total,paid,mode:$('billMode').value};db.bills.push(b);db.nextInvoice++;if(paid>0)db.collections.push({date:b.date,customerId,amount:paid,mode:b.mode,notes:'Initial payment for '+b.invoice});save();alert('Bill saved successfully. Stock updated.');};
+$('saveProduction').onclick=()=>{let qty=num($('prodQty').value);if(qty<=0)return alert('Enter production quantity.');let cost=['rawCost','labourCost','powerCost','otherProdCost'].reduce((a,id)=>a+num($(id).value),0);db.production.push({date:$('prodDate').value,product:$('prodProduct').value,qty,cost,notes:$('prodNotes').value});save();$('prodQty').value='';$('prodNotes').value='';alert('Production entry saved.')};
+$('openingInputs').innerHTML=PRODUCTS.map((p,i)=>`<div><label>${p} — opening stock</label><input type="number" min="0" id="opening${i}" value="${num(db.opening[p])}"></div>`).join('');
+$('saveOpening').onclick=()=>{PRODUCTS.forEach((p,i)=>db.opening[p]=num($('opening'+i).value));save();alert('Opening stock saved.')};
+$('saveDamage').onclick=()=>{let qty=num($('damageQty').value),p=$('damageProduct').value;if(qty<=0)return alert('Enter damage quantity.');if(qty>stock(p))return alert('Damage quantity cannot exceed available stock.');db.damages.push({date:$('damageDate').value,product:p,qty,notes:$('damageNotes').value});save();$('damageQty').value='';$('damageNotes').value='';};
+$('saveCustomer').onclick=()=>{let name=$('custName').value.trim();if(!name)return alert('Enter customer name.');db.customers.push({id:'C'+Date.now(),name,mobile:$('custMobile').value,address:$('custAddress').value});save();['custName','custMobile','custAddress'].forEach(id=>$(id).value='');};
+$('saveCollection').onclick=()=>{let id=$('collectionCustomer').value,amount=num($('collectionAmount').value);if(!id)return alert('Select a customer.');if(amount<=0)return alert('Enter a valid amount.');let due=customerTotals(id).balance;if(amount>due&&!confirm(`This collection is higher than the current outstanding (${money(due)}). Continue?`))return;db.collections.push({date:$('collectionDate').value,customerId:id,amount,mode:$('collectionMode').value,notes:$('collectionNotes').value});save();$('collectionAmount').value='';$('collectionNotes').value='';};
+$('saveExpense').onclick=()=>{let amount=num($('expenseAmount').value);if(amount<=0)return alert('Enter a valid expense amount.');db.expenses.push({date:$('expenseDate').value,category:$('expenseCategory').value,desc:$('expenseDesc').value,amount,mode:$('expenseMode').value});save();$('expenseAmount').value='';$('expenseDesc').value='';};
+function inRange(date){let from=$('fromDate').value,to=$('toDate').value;return (!from||date>=from)&&(!to||date<=to)}
+function report(){let bills=db.bills.filter(x=>inRange(x.date)),cols=db.collections.filter(x=>inRange(x.date)),ex=db.expenses.filter(x=>inRange(x.date)),prods=db.production.filter(x=>inRange(x.date));let s=bills.reduce((a,x)=>a+x.total,0),c=cols.reduce((a,x)=>a+x.amount,0),e=ex.reduce((a,x)=>a+x.amount,0),pc=prods.reduce((a,x)=>a+x.cost,0);$('rSales').textContent=money(s);$('rCollections').textContent=money(c);$('rExpenses').textContent=money(e);$('rProductionCost').textContent=money(pc);$('profitText').textContent=`Estimated operating result for selected period: ${money(s-e-pc)} (sales − business expenses − production costs). Collections are cash receipts and are not added to sales again.`;rows('reportRows',bills.map(b=>`<tr><td>${b.date}</td><td>${esc(b.invoice)}</td><td>${esc(b.customer)}</td><td>${b.type}</td><td>${money(b.total)}</td></tr>`).join(''))}
+$('applyReport').onclick=report;$('clearReport').onclick=()=>{$('fromDate').value='';$('toDate').value='';report()};
+function download(name,data,type){let blob=new Blob([data],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url)}
+$('downloadBackup').onclick=()=>download('Vivek_Brick_ERP_Backup_'+today()+'.json',JSON.stringify(db,null,2),'application/json');
+$('downloadCSV').onclick=()=>{let cols=['invoice','date','customer','type','product','qty','rate','subtotal','tax','total','paid','mode'],csv=[cols.join(','),...db.bills.map(b=>cols.map(k=>'"'+String(b[k]??'').replace(/"/g,'""')+'"').join(','))].join('\n');download('Vivek_Brick_ERP_Bills.csv',csv,'text/csv')};
+$('restoreFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let data=JSON.parse(await f.text());if(!data.opening||!Array.isArray(data.bills)||!Array.isArray(data.customers))throw Error('Invalid backup format');if(!confirm('Restore will replace all current ERP data. Continue?'))return;db={...empty(),...data};save();$('openingInputs').innerHTML=PRODUCTS.map((p,i)=>`<div><label>${p} — opening stock</label><input type="number" min="0" id="opening${i}" value="${num(db.opening[p])}"></div>`).join('');$('backupStatus').textContent='Backup restored successfully.'}catch(err){alert('Could not restore this file: '+err.message)}e.target.value=''};
+let lastPrint=null;$('printBill').onclick=()=>{let b=db.bills[db.bills.length-1];if(!b)return alert('No saved bill to print.');let w=window.open('','_blank');w.document.write(`<html><head><title>${b.invoice}</title><style>body{font:14px Arial;padding:30px}h2{text-align:center}table{width:100%;border-collapse:collapse}td,th{padding:9px;border:1px solid #aaa;text-align:left}.r{text-align:right}</style></head><body><h2>SK FLY ASH BRICKS</h2><p style="text-align:center">Customer invoice · ${b.type}</p><hr><p><b>Invoice:</b> ${esc(b.invoice)} &nbsp; <b>Date:</b> ${b.date}</p><p><b>Customer:</b> ${esc(b.customer)}</p><table><tr><th>Product</th><th>Qty</th><th>Rate</th><th>Amount</th></tr><tr><td>${esc(b.product)}</td><td>${b.qty}</td><td>${money(b.rate)}</td><td>${money(b.subtotal)}</td></tr></table><p class="r">Tax: ${money(b.tax)}</p><h3 class="r">Total: ${money(b.total)}</h3><p class="r">Paid: ${money(b.paid)} | Balance: ${money(b.total-b.paid)}</p><p>Payment mode: ${esc(b.mode)}</p><p>Thank you for your business.</p><script>window.print()<\/script></body></html>`);w.document.close()};
 render();
 </script>
-<script>
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js')
-      .then(reg => console.log('SK Fly Ash Bricks offline support ready.', reg))
-      .catch(err => console.error('Service Worker registration failed:', err));
-  });
-}
-</script>
+</body></html>'''
 
-</body></html>
+path = Path("/mnt/data/Vivek_Brick_ERP.html")
+path.write_text(html, encoding="utf-8")
+print(f"Created {path} ({path.stat().st_size:,} bytes)")
