@@ -1,186 +1,420 @@
 from pathlib import Path
+import zipfile, shutil, re
 
-html = r'''<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Vivek Brick ERP</title>
-<style>
-:root{--navy:#172554;--blue:#1d4ed8;--bg:#f3f6fb;--ink:#172033;--muted:#64748b;--line:#e2e8f0;--green:#15803d;--red:#b91c1c}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);font:14px Arial,Helvetica,sans-serif;color:var(--ink)}
-header{background:linear-gradient(120deg,#172554,#1e40af);color:#fff;padding:20px 24px}
-header h1{margin:0 0 5px;font-size:24px}header p{margin:0;color:#dbeafe}
-nav{display:flex;gap:6px;overflow:auto;background:#fff;padding:10px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
-nav button{border:0;background:#eff4ff;color:#1e3a8a;padding:10px 13px;border-radius:8px;white-space:nowrap;cursor:pointer;font-weight:600}
-nav button.active{background:var(--blue);color:white}
-main{max-width:1250px;margin:22px auto;padding:0 16px}.page{display:none}.page.active{display:block}
-h2{margin:0 0 15px;font-size:21px}h3{margin:0 0 12px;font-size:16px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:18px}
-.card,.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:0 2px 7px #0f172a08}
-.metric small{color:var(--muted);display:block;margin-bottom:8px}.metric strong{font-size:23px}
-.panel{margin-bottom:16px}.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
-label{display:block;font-weight:600;font-size:12px;color:#475569;margin-bottom:5px}
-input,select,textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;font:inherit;color:var(--ink)}
-textarea{min-height:65px;resize:vertical}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
-button.primary,button.secondary,button.danger{border:0;border-radius:7px;padding:10px 14px;cursor:pointer;font-weight:600}
-.primary{background:var(--blue);color:#fff}.secondary{background:#e2e8f0;color:#1e293b}.danger{background:#fee2e2;color:#991b1b}
-table{width:100%;border-collapse:collapse;min-width:650px}th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line)}th{background:#f8fafc;color:#475569;font-size:12px}
-.tablewrap{overflow:auto}.muted{color:var(--muted)}.right{text-align:right}.total{font-weight:700;font-size:17px;margin-top:12px}
-.notice{padding:11px 13px;background:#eff6ff;border-left:3px solid var(--blue);border-radius:6px;color:#1e3a8a;margin:12px 0}
-.status{font-size:12px;color:var(--green);font-weight:600}footer{text-align:center;color:var(--muted);padding:25px}
-@media(max-width:600px){header{padding:17px}header h1{font-size:20px}main{margin:15px auto}.metric strong{font-size:20px}}
-@media print{nav,.no-print,header p{display:none!important}body{background:white}.page{display:none!important}.page.active{display:block!important}.panel,.card{box-shadow:none}}
-</style>
-</head>
-<body>
-<header><h1>Vivek Brick ERP</h1><p>SK Fly Ash Bricks · Manufacturing · Billing · Stock · Customer Accounts</p></header>
-<nav id="nav">
-<button class="active" data-page="dashboard">Dashboard</button><button data-page="billing">Billing</button>
-<button data-page="production">Production</button><button data-page="stock">Stock & Damage</button>
-<button data-page="customers">Customers</button><button data-page="collections">Collections</button>
-<button data-page="expenses">Expenses</button><button data-page="reports">Reports</button><button data-page="backup">Backup</button>
-</nav>
-<main>
-<section id="dashboard" class="page active">
-<h2>Business dashboard</h2>
-<div class="grid">
-<div class="card metric"><small>Current stock (bricks)</small><strong id="mStock">0</strong></div>
-<div class="card metric"><small>Total production</small><strong id="mProduction">0</strong></div>
-<div class="card metric"><small>Total sales value</small><strong id="mSales">₹0</strong></div>
-<div class="card metric"><small>Customer pending</small><strong id="mPending">₹0</strong></div>
-<div class="card metric"><small>Total collections</small><strong id="mCollections">₹0</strong></div>
-<div class="card metric"><small>Total expenses</small><strong id="mExpenses">₹0</strong></div>
-</div>
-<div class="panel"><h3>Stock by product</h3><div class="tablewrap"><table><thead><tr><th>Product</th><th>Opening</th><th>Produced</th><th>Sold</th><th>Damaged</th><th>Available</th></tr></thead><tbody id="dashStock"></tbody></table></div></div>
-<div class="panel"><h3>Recent bills</h3><div class="tablewrap"><table><thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th>Type</th><th>Total</th><th>Balance</th></tr></thead><tbody id="recentBills"></tbody></table></div></div>
-</section>
+root = Path("/mnt/data/Vivek_Brick_ERP_V2_1")
+(root / "public").mkdir(parents=True, exist_ok=True)
 
-<section id="billing" class="page">
-<h2>Create customer bill</h2>
-<div class="panel">
-<div class="formgrid">
-<div><label>Invoice number</label><input id="invoiceNo" readonly></div>
-<div><label>Bill date</label><input id="billDate" type="date"></div>
-<div><label>Customer</label><select id="billCustomer"></select></div>
-<div><label>Billing type</label><select id="billType"><option value="Non-GST">Non-GST</option><option value="GST">GST</option></select></div>
-<div><label>Product</label><select id="billProduct"><option>4 inch fly ash bricks</option><option>6 inch fly ash bricks</option><option>8 inch fly ash bricks</option></select></div>
-<div><label>Quantity (bricks)</label><input id="billQty" type="number" min="1" value="100"></div>
-<div><label>Rate per brick (₹)</label><input id="billRate" type="number" min="0" step=".01" value="6"></div>
-<div id="gstField"><label>GST rate (%)</label><select id="gstRate"><option value="5">5%</option><option value="12">12%</option><option value="18">18%</option></select></div>
-<div><label>Amount received now (₹)</label><input id="billPaid" type="number" min="0" step=".01" value="0"></div>
-<div><label>Payment mode</label><select id="billMode"><option>Cash</option><option>UPI</option><option>Bank Transfer</option><option>Credit</option><option>Other</option></select></div>
-</div>
-<div class="total" id="billCalc">Bill total: ₹600.00 | Balance: ₹600.00</div>
-<div class="actions"><button class="primary" id="saveBill">Save bill & reduce stock</button><button class="secondary" id="printBill">Print last bill</button></div>
-<p class="muted">Saving a bill reduces stock and records the initial payment in the collection register. GST settings should be confirmed with your accountant before issuing tax invoices.</p>
-</div>
-<div class="panel"><h3>Bill register</h3><div class="tablewrap"><table><thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th>Product</th><th>Qty</th><th>Type</th><th>Total</th><th>Paid</th><th>Balance</th></tr></thead><tbody id="billRows"></tbody></table></div></div>
-</section>
+package = r'''{
+  "name": "vivek-brick-erp-v2-1",
+  "version": "2.1.0",
+  "private": true,
+  "description": "Vivek Brick ERP - Non-GST billing and accounts",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "db:init": "node scripts-init-db.js",
+    "admin:create": "node scripts-create-admin.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cookie-parser": "^1.4.6",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.0.0",
+    "jsonwebtoken": "^9.0.2",
+    "pg": "^8.13.1"
+  }
+}'''
+(root/"package.json").write_text(package)
 
-<section id="production" class="page">
-<h2>Daily production entry</h2><div class="panel"><div class="formgrid">
-<div><label>Date</label><input id="prodDate" type="date"></div><div><label>Product</label><select id="prodProduct"><option>4 inch fly ash bricks</option><option>6 inch fly ash bricks</option><option>8 inch fly ash bricks</option></select></div>
-<div><label>Quantity produced</label><input id="prodQty" type="number" min="1"></div><div><label>Raw materials (₹)</label><input id="rawCost" type="number" min="0" value="0"></div>
-<div><label>Labour wages (₹)</label><input id="labourCost" type="number" min="0" value="0"></div><div><label>Power / fuel (₹)</label><input id="powerCost" type="number" min="0" value="0"></div>
-<div><label>Other production cost (₹)</label><input id="otherProdCost" type="number" min="0" value="0"></div><div><label>Remarks / shift / batch</label><input id="prodNotes"></div>
-</div><div class="total" id="prodTotal">Total production cost: ₹0.00</div><div class="actions"><button class="primary" id="saveProduction">Save production</button></div>
-<p class="muted">Production costs are recorded against the production entry. Do not enter the same cost again as a separate expense.</p></div>
-<div class="panel"><h3>Production register</h3><div class="tablewrap"><table><thead><tr><th>Date</th><th>Product</th><th>Quantity</th><th>Cost</th><th>Remarks</th></tr></thead><tbody id="productionRows"></tbody></table></div></div>
-</section>
+# Copy v2 core files where unchanged
+old = Path("/mnt/data/Vivek_Brick_ERP_V2")
+for name in [".env.example",".gitignore","db.js","auth.js","scripts-init-db.js","scripts-create-admin.js"]:
+    if (old/name).exists():
+        shutil.copy2(old/name, root/name)
 
-<section id="stock" class="page">
-<h2>Stock management</h2><div class="panel"><h3>Opening stock settings</h3><div class="formgrid" id="openingInputs"></div><div class="actions"><button class="primary" id="saveOpening">Save opening stock</button></div></div>
-<div class="panel"><h3>Add damage / rejected bricks</h3><div class="formgrid">
-<div><label>Date</label><input id="damageDate" type="date"></div><div><label>Product</label><select id="damageProduct"><option>4 inch fly ash bricks</option><option>6 inch fly ash bricks</option><option>8 inch fly ash bricks</option></select></div>
-<div><label>Quantity</label><input id="damageQty" type="number" min="1"></div><div><label>Reason / notes</label><input id="damageNotes"></div></div>
-<div class="actions"><button class="primary" id="saveDamage">Add damage entry</button></div><p class="muted">Stock = opening stock + production − billed dispatch − damaged/rejected quantity.</p></div>
-<div class="panel"><h3>Stock adjustment / damage log</h3><div class="tablewrap"><table><thead><tr><th>Date</th><th>Product</th><th>Quantity</th><th>Reason</th></tr></thead><tbody id="damageRows"></tbody></table></div></div>
-</section>
+schema = r'''CREATE EXTENSION IF NOT EXISTS pgcrypto;
+CREATE SEQUENCE IF NOT EXISTS invoice_number_seq START 1;
 
-<section id="customers" class="page">
-<h2>Customer master</h2><div class="panel"><div class="formgrid"><div><label>Customer name</label><input id="custName"></div><div><label>Mobile</label><input id="custMobile" inputmode="tel"></div><div><label>Address</label><input id="custAddress"></div></div><div class="actions"><button class="primary" id="saveCustomer">Save customer</button></div></div>
-<div class="panel"><h3>Customer list & outstanding</h3><div class="tablewrap"><table><thead><tr><th>Name</th><th>Mobile</th><th>Address</th><th>Total billed</th><th>Collected</th><th>Outstanding</th></tr></thead><tbody id="customerRows"></tbody></table></div></div>
-</section>
+CREATE TABLE IF NOT EXISTS users (
+ id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+ full_name VARCHAR(120) NOT NULL,
+ username VARCHAR(60) NOT NULL UNIQUE,
+ password_hash TEXT NOT NULL,
+ role VARCHAR(20) NOT NULL CHECK(role IN ('ADMIN','MANAGER','STAFF')),
+ active BOOLEAN NOT NULL DEFAULT TRUE,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS customers (
+ id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+ name VARCHAR(160) NOT NULL,
+ mobile VARCHAR(25), address TEXT,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS products (
+ id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+ name VARCHAR(100) NOT NULL UNIQUE,
+ opening_stock INTEGER NOT NULL DEFAULT 0 CHECK(opening_stock>=0),
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS production_entries (
+ id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+ product_id UUID NOT NULL REFERENCES products(id),
+ production_date DATE NOT NULL,
+ quantity INTEGER NOT NULL CHECK(quantity>0),
+ raw_material_cost NUMERIC(14,2) NOT NULL DEFAULT 0 CHECK(raw_material_cost>=0),
+ labour_cost NUMERIC(14,2) NOT NULL DEFAULT 0 CHECK(labour_cost>=0),
+ power_fuel_cost NUMERIC(14,2) NOT NULL DEFAULT 0 CHECK(power_fuel_cost>=0),
+ other_cost NUMERIC(14,2) NOT NULL DEFAULT 0 CHECK(other_cost>=0),
+ remarks TEXT, created_by UUID REFERENCES users(id),
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS invoices (
+ id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+ invoice_number VARCHAR(40) NOT NULL UNIQUE,
+ customer_id UUID REFERENCES customers(id),
+ invoice_date DATE NOT NULL,
+ billing_type VARCHAR(10) NOT NULL DEFAULT 'NON_GST' CHECK(billing_type='NON_GST'),
+ subtotal NUMERIC(14,2) NOT NULL CHECK(subtotal>=0),
+ gst_rate NUMERIC(5,2) NOT NULL DEFAULT 0 CHECK(gst_rate=0),
+ gst_amount NUMERIC(14,2) NOT NULL DEFAULT 0 CHECK(gst_amount=0),
+ total NUMERIC(14,2) NOT NULL CHECK(total>=0),
+ amount_paid NUMERIC(14,2) NOT NULL DEFAULT 0 CHECK(amount_paid>=0 AND amount_paid<=total),
+ payment_mode VARCHAR(30), notes TEXT,
+ created_by UUID REFERENCES users(id), created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS invoice_items (
+ id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+ invoice_id UUID NOT NULL REFERENCES invoices(id) ON DELETE CASCADE,
+ product_id UUID NOT NULL REFERENCES products(id),
+ quantity INTEGER NOT NULL CHECK(quantity>0),
+ rate NUMERIC(14,2) NOT NULL CHECK(rate>=0),
+ line_total NUMERIC(14,2) NOT NULL CHECK(line_total>=0)
+);
+CREATE TABLE IF NOT EXISTS collections (
+ id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+ customer_id UUID REFERENCES customers(id),
+ invoice_id UUID REFERENCES invoices(id),
+ collection_date DATE NOT NULL,
+ amount NUMERIC(14,2) NOT NULL CHECK(amount>0),
+ payment_mode VARCHAR(30) NOT NULL,
+ reference_notes TEXT, created_by UUID REFERENCES users(id),
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS damage_entries (
+ id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+ product_id UUID NOT NULL REFERENCES products(id),
+ damage_date DATE NOT NULL,
+ quantity INTEGER NOT NULL CHECK(quantity>0),
+ reason TEXT, created_by UUID REFERENCES users(id),
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS expenses (
+ id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+ expense_date DATE NOT NULL,
+ category VARCHAR(80) NOT NULL,
+ description TEXT,
+ amount NUMERIC(14,2) NOT NULL CHECK(amount>0),
+ payment_mode VARCHAR(30) NOT NULL,
+ created_by UUID REFERENCES users(id), created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_invoices_date ON invoices(invoice_date);
+CREATE INDEX IF NOT EXISTS idx_invoices_customer ON invoices(customer_id);
+CREATE INDEX IF NOT EXISTS idx_invoice_items_invoice ON invoice_items(invoice_id);
+CREATE INDEX IF NOT EXISTS idx_production_date ON production_entries(production_date);
+CREATE INDEX IF NOT EXISTS idx_collections_date ON collections(collection_date);
+CREATE INDEX IF NOT EXISTS idx_collections_customer ON collections(customer_id);
+CREATE INDEX IF NOT EXISTS idx_expenses_date ON expenses(expense_date);
+CREATE INDEX IF NOT EXISTS idx_damage_date ON damage_entries(damage_date);
 
-<section id="collections" class="page">
-<h2>Record customer collection</h2><div class="panel"><div class="formgrid"><div><label>Date</label><input id="collectionDate" type="date"></div><div><label>Customer</label><select id="collectionCustomer"></select></div><div><label>Amount received (₹)</label><input id="collectionAmount" type="number" min=".01" step=".01"></div><div><label>Payment mode</label><select id="collectionMode"><option>Cash</option><option>UPI</option><option>Bank Transfer</option><option>Other</option></select></div><div><label>Reference / notes</label><input id="collectionNotes"></div></div><div class="actions"><button class="primary" id="saveCollection">Save collection</button></div></div>
-<div class="panel"><h3>Collection register</h3><div class="tablewrap"><table><thead><tr><th>Date</th><th>Customer</th><th>Amount</th><th>Mode</th><th>Notes</th></tr></thead><tbody id="collectionRows"></tbody></table></div></div>
-</section>
+INSERT INTO products(name) VALUES
+ ('4 inch fly ash bricks'),('6 inch fly ash bricks'),('8 inch fly ash bricks')
+ON CONFLICT(name) DO NOTHING;
+'''
+(root/"schema.sql").write_text(schema)
 
-<section id="expenses" class="page">
-<h2>Record business expense</h2><div class="panel"><div class="formgrid"><div><label>Date</label><input id="expenseDate" type="date"></div><div><label>Category</label><select id="expenseCategory"><option>Labour Wages</option><option>Transport Charges</option><option>Diesel / Fuel</option><option>Raw Materials</option><option>Electricity</option><option>Repairs & Maintenance</option><option>Loading / Unloading</option><option>Other</option></select></div><div><label>Paid to / description</label><input id="expenseDesc"></div><div><label>Amount (₹)</label><input id="expenseAmount" type="number" min=".01" step=".01"></div><div><label>Payment mode</label><select id="expenseMode"><option>Cash</option><option>UPI</option><option>Bank Transfer</option><option>Other</option></select></div></div><div class="actions"><button class="primary" id="saveExpense">Save expense</button></div><p class="muted">Avoid double-counting costs already entered in production records.</p></div>
-<div class="panel"><h3>Expense register</h3><div class="tablewrap"><table><thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Amount</th><th>Mode</th></tr></thead><tbody id="expenseRows"></tbody></table></div></div>
-</section>
+server = r'''require('dotenv').config();
+const express=require('express'), helmet=require('helmet'), cookieParser=require('cookie-parser');
+const rateLimit=require('express-rate-limit'), bcrypt=require('bcryptjs');
+const {pool}=require('./db');
+const {signToken,requireAuth,allowRoles}=require('./auth');
+if(!process.env.JWT_SECRET||process.env.JWT_SECRET.length<32) throw new Error('Set JWT_SECRET to at least 32 characters.');
+const app=express();
+app.use(helmet({contentSecurityPolicy:false}));
+app.use(express.json({limit:'300kb'})); app.use(cookieParser()); app.use(express.static('public'));
+const limiter=rateLimit({windowMs:15*60*1000,limit:10,standardHeaders:true,legacyHeaders:false});
+const ar=fn=>(req,res,next)=>Promise.resolve(fn(req,res,next)).catch(next);
+const isDate=x=>/^\d{4}-\d{2}-\d{2}$/.test(String(x||''));
+const posInt=x=>Number.isInteger(Number(x))&&Number(x)>0;
+const nonneg=x=>Number.isFinite(Number(x))&&Number(x)>=0;
 
-<section id="reports" class="page">
-<h2>Business reports</h2><div class="panel"><div class="formgrid"><div><label>From date</label><input id="fromDate" type="date"></div><div><label>To date</label><input id="toDate" type="date"></div></div><div class="actions no-print"><button class="primary" id="applyReport">Apply date filter</button><button class="secondary" id="clearReport">Clear filter</button><button class="secondary" onclick="window.print()">Print report</button></div></div>
-<div class="grid"><div class="card metric"><small>Sales in period</small><strong id="rSales">₹0</strong></div><div class="card metric"><small>Collections in period</small><strong id="rCollections">₹0</strong></div><div class="card metric"><small>Expenses in period</small><strong id="rExpenses">₹0</strong></div><div class="card metric"><small>Production cost in period</small><strong id="rProductionCost">₹0</strong></div></div>
-<div class="panel"><h3>Profit estimate</h3><p id="profitText">Sales value minus recorded business and production costs. This is a simple operating estimate, not a statutory profit-and-loss statement.</p></div>
-<div class="panel"><h3>Sales report</h3><div class="tablewrap"><table><thead><tr><th>Date</th><th>Invoice</th><th>Customer</th><th>Type</th><th>Amount</th></tr></thead><tbody id="reportRows"></tbody></table></div></div>
-</section>
+app.get('/api/health',ar(async(_q,s)=>{await pool.query('SELECT 1');s.json({status:'ok',database:'connected',edition:'Non-GST'});}));
+app.post('/api/auth/login',limiter,ar(async(q,s)=>{
+ const username=String(q.body.username||'').trim().toLowerCase(),password=String(q.body.password||'');
+ const r=await pool.query('SELECT id,full_name,username,password_hash,role,active FROM users WHERE username=$1',[username]);
+ const u=r.rows[0]; if(!u||!u.active||!(await bcrypt.compare(password,u.password_hash)))return s.status(401).json({error:'Invalid username or password.'});
+ s.cookie('erp_token',signToken(u),{httpOnly:true,secure:process.env.COOKIE_SECURE==='true',sameSite:'strict',maxAge:8*60*60*1000,path:'/'});
+ s.json({user:{id:u.id,name:u.full_name,username:u.username,role:u.role}});
+}));
+app.post('/api/auth/logout',(_q,s)=>{s.clearCookie('erp_token',{httpOnly:true,sameSite:'strict',path:'/'});s.json({ok:true});});
+app.get('/api/auth/me',requireAuth,ar(async(q,s)=>{const r=await pool.query('SELECT id,full_name,username,role FROM users WHERE id=$1 AND active=TRUE',[q.user.sub]);if(!r.rows[0])return s.status(401).json({error:'Account inactive.'});let u=r.rows[0];s.json({user:{id:u.id,name:u.full_name,username:u.username,role:u.role}});}));
+app.post('/api/users',requireAuth,allowRoles('ADMIN'),ar(async(q,s)=>{
+ const {fullName,username,password,role='STAFF'}=q.body,un=String(username||'').trim().toLowerCase(),pw=String(password||''),rl=String(role).toUpperCase();
+ if(!String(fullName||'').trim()||!/^[a-z0-9._-]{3,60}$/.test(un)||pw.length<10||!['ADMIN','MANAGER','STAFF'].includes(rl))return s.status(400).json({error:'Enter name, valid username, password (10+ chars), and role.'});
+ const hash=await bcrypt.hash(pw,12),r=await pool.query('INSERT INTO users(full_name,username,password_hash,role) VALUES($1,$2,$3,$4) RETURNING id,full_name,username,role',[String(fullName).trim(),un,hash,rl]);s.status(201).json({user:r.rows[0]});
+}));
+app.get('/api/products',requireAuth,ar(async(_q,s)=>{const r=await pool.query('SELECT id,name,opening_stock FROM products ORDER BY name');s.json({products:r.rows});}));
+app.get('/api/customers',requireAuth,ar(async(_q,s)=>{
+ const r=await pool.query(`SELECT c.id,c.name,c.mobile,c.address,
+ COALESCE((SELECT SUM(i.total) FROM invoices i WHERE i.customer_id=c.id),0) billed,
+ COALESCE((SELECT SUM(col.amount) FROM collections col WHERE col.customer_id=c.id),0) collected
+ FROM customers c ORDER BY c.name`);
+ s.json({customers:r.rows.map(x=>({...x,outstanding:Number(x.billed)-Number(x.collected)}))});
+}));
+app.post('/api/customers',requireAuth,ar(async(q,s)=>{let n=String(q.body.name||'').trim();if(!n)return s.status(400).json({error:'Customer name required.'});let r=await pool.query('INSERT INTO customers(name,mobile,address) VALUES($1,$2,$3) RETURNING *',[n,String(q.body.mobile||''),String(q.body.address||'')]);s.status(201).json({customer:r.rows[0]});}));
+app.get('/api/customers/:id/ledger',requireAuth,ar(async(q,s)=>{
+ const c=await pool.query('SELECT id,name,mobile,address FROM customers WHERE id=$1',[q.params.id]);if(!c.rows[0])return s.status(404).json({error:'Customer not found.'});
+ const r=await pool.query(`SELECT * FROM (
+ SELECT i.invoice_date AS entry_date,'INVOICE' AS entry_type,i.invoice_number AS reference,i.total AS debit,0::numeric AS credit
+ FROM invoices i WHERE i.customer_id=$1
+ UNION ALL
+ SELECT col.collection_date,'RECEIPT',COALESCE(i.invoice_number,'Customer receipt'),0::numeric,col.amount
+ FROM collections col LEFT JOIN invoices i ON i.id=col.invoice_id WHERE col.customer_id=$1
+ ) x ORDER BY entry_date,reference`,[q.params.id]);
+ let balance=0;const entries=r.rows.map(x=>{balance+=Number(x.debit)-Number(x.credit);return {...x,running_balance:balance};});
+ s.json({customer:c.rows[0],entries,closing_balance:balance});
+}));
+app.get('/api/stock',requireAuth,ar(async(_q,s)=>{
+ const r=await pool.query(`SELECT p.id,p.name,p.opening_stock,COALESCE(pr.qty,0)::int produced,COALESCE(iv.qty,0)::int dispatched,COALESCE(d.qty,0)::int damaged,(p.opening_stock+COALESCE(pr.qty,0)-COALESCE(iv.qty,0)-COALESCE(d.qty,0))::int available
+ FROM products p LEFT JOIN(SELECT product_id,SUM(quantity) qty FROM production_entries GROUP BY product_id)pr ON pr.product_id=p.id
+ LEFT JOIN(SELECT product_id,SUM(quantity) qty FROM invoice_items GROUP BY product_id)iv ON iv.product_id=p.id
+ LEFT JOIN(SELECT product_id,SUM(quantity) qty FROM damage_entries GROUP BY product_id)d ON d.product_id=p.id ORDER BY p.name`);s.json({stock:r.rows});
+}));
+app.post('/api/production',requireAuth,allowRoles('ADMIN','MANAGER'),ar(async(q,s)=>{
+ const b=q.body;if(!b.productId||!isDate(b.date)||!posInt(b.quantity)||![b.rawMaterialCost??0,b.labourCost??0,b.powerFuelCost??0,b.otherCost??0].every(nonneg))return s.status(400).json({error:'Invalid production entry.'});
+ const r=await pool.query(`INSERT INTO production_entries(product_id,production_date,quantity,raw_material_cost,labour_cost,power_fuel_cost,other_cost,remarks,created_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,[b.productId,b.date,Number(b.quantity),b.rawMaterialCost||0,b.labourCost||0,b.powerFuelCost||0,b.otherCost||0,String(b.remarks||''),q.user.sub]);s.status(201).json({production:r.rows[0]});
+}));
+async function availableStock(client,productId){const r=await client.query(`SELECT p.id,p.name,p.opening_stock+COALESCE((SELECT SUM(quantity) FROM production_entries WHERE product_id=p.id),0)-COALESCE((SELECT SUM(quantity) FROM invoice_items WHERE product_id=p.id),0)-COALESCE((SELECT SUM(quantity) FROM damage_entries WHERE product_id=p.id),0) available FROM products p WHERE p.id=$1 FOR UPDATE`,[productId]);return r.rows[0];}
+app.post('/api/damages',requireAuth,allowRoles('ADMIN','MANAGER'),ar(async(q,s)=>{
+ const b=q.body;if(!b.productId||!isDate(b.date)||!posInt(b.quantity))return s.status(400).json({error:'Invalid damage entry.'});
+ const c=await pool.connect();try{await c.query('BEGIN');const st=await availableStock(c,b.productId);if(!st)throw Object.assign(new Error('Product not found.'),{status:404});if(Number(b.quantity)>Number(st.available))throw Object.assign(new Error('Damage exceeds available stock.'),{status:400});const r=await c.query('INSERT INTO damage_entries(product_id,damage_date,quantity,reason,created_by) VALUES($1,$2,$3,$4,$5) RETURNING *',[b.productId,b.date,Number(b.quantity),String(b.reason||''),q.user.sub]);await c.query('COMMIT');s.status(201).json({damage:r.rows[0]});}catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}
+}));
+app.post('/api/invoices',requireAuth,ar(async(q,s)=>{
+ const b=q.body,items=b.items;
+ if(!isDate(b.date)||!Array.isArray(items)||!items.length||items.length>30)return s.status(400).json({error:'Invoice must contain 1 to 30 product lines and a valid date.'});
+ if(b.billingType&&b.billingType!=='NON_GST')return s.status(400).json({error:'This edition supports Non-GST invoices only.'});
+ if(!nonneg(b.amountPaid??0))return s.status(400).json({error:'Invalid amount received.'});
+ for(const it of items){if(!it.productId||!posInt(it.quantity)||!nonneg(it.rate))return s.status(400).json({error:'Invalid invoice product line.'});}
+ const c=await pool.connect();try{
+  await c.query('BEGIN');
+  let subtotal=0,prepared=[];
+  for(const it of items){
+   const st=await availableStock(c,it.productId);if(!st)throw Object.assign(new Error('Product not found.'),{status:404});
+   if(Number(it.quantity)>Number(st.available))throw Object.assign(new Error(`Insufficient stock for ${st.name}. Available: ${st.available}`),{status:400});
+   const line=Number((Number(it.quantity)*Number(it.rate)).toFixed(2));subtotal=Number((subtotal+line).toFixed(2));prepared.push({...it,name:st.name,line});
+  }
+  const paid=Number(b.amountPaid||0);if(paid>subtotal)throw Object.assign(new Error('Received amount cannot exceed invoice total.'),{status:400});
+  const seq=await c.query("SELECT nextval('invoice_number_seq') n"),invNo=`VBE-${new Date().getFullYear()}-${String(seq.rows[0].n).padStart(5,'0')}`;
+  const inv=await c.query(`INSERT INTO invoices(invoice_number,customer_id,invoice_date,billing_type,subtotal,gst_rate,gst_amount,total,amount_paid,payment_mode,notes,created_by) VALUES($1,$2,$3,'NON_GST',$4,0,0,$4,$5,$6,$7,$8) RETURNING *`,[invNo,b.customerId||null,b.date,subtotal,paid,b.paymentMode||'Cash',String(b.notes||''),q.user.sub]);
+  for(const it of prepared)await c.query('INSERT INTO invoice_items(invoice_id,product_id,quantity,rate,line_total) VALUES($1,$2,$3,$4,$5)',[inv.rows[0].id,it.productId,Number(it.quantity),Number(it.rate),it.line]);
+  if(paid>0)await c.query('INSERT INTO collections(customer_id,invoice_id,collection_date,amount,payment_mode,reference_notes,created_by) VALUES($1,$2,$3,$4,$5,$6,$7)',[b.customerId||null,inv.rows[0].id,b.date,paid,b.paymentMode||'Cash',`Initial payment ${invNo}`,q.user.sub]);
+  await c.query('COMMIT');s.status(201).json({invoice:{...inv.rows[0],items:prepared}});
+ }catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}
+}));
+app.get('/api/invoices',requireAuth,ar(async(q,s)=>{
+ const from=q.query.from||'1900-01-01',to=q.query.to||'2999-12-31';if(!isDate(from)||!isDate(to)||from>to)return s.status(400).json({error:'Invalid date range.'});
+ const r=await pool.query(`SELECT i.id,i.invoice_number,i.invoice_date,i.customer_id,COALESCE(c.name,'Walk-in customer') customer,i.subtotal,i.total,i.amount_paid,(i.total-i.amount_paid) balance,
+ COALESCE(json_agg(json_build_object('product',p.name,'quantity',ii.quantity,'rate',ii.rate,'line_total',ii.line_total)) FILTER(WHERE ii.id IS NOT NULL),'[]') items
+ FROM invoices i LEFT JOIN customers c ON c.id=i.customer_id LEFT JOIN invoice_items ii ON ii.invoice_id=i.id LEFT JOIN products p ON p.id=ii.product_id
+ WHERE i.invoice_date BETWEEN $1 AND $2 GROUP BY i.id,c.name ORDER BY i.invoice_date DESC,i.created_at DESC`,[from,to]);s.json({invoices:r.rows});
+}));
+app.get('/api/invoices/:id',requireAuth,ar(async(q,s)=>{
+ const r=await pool.query(`SELECT i.*,COALESCE(c.name,'Walk-in customer') customer,c.mobile,c.address,
+ COALESCE(json_agg(json_build_object('product',p.name,'quantity',ii.quantity,'rate',ii.rate,'line_total',ii.line_total)) FILTER(WHERE ii.id IS NOT NULL),'[]') items
+ FROM invoices i LEFT JOIN customers c ON c.id=i.customer_id LEFT JOIN invoice_items ii ON ii.invoice_id=i.id LEFT JOIN products p ON p.id=ii.product_id
+ WHERE i.id=$1 GROUP BY i.id,c.name,c.mobile,c.address`,[q.params.id]);if(!r.rows[0])return s.status(404).json({error:'Invoice not found.'});s.json({invoice:r.rows[0]});
+}));
+app.post('/api/collections',requireAuth,ar(async(q,s)=>{
+ const b=q.body;if(!b.customerId||!isDate(b.date)||!Number.isFinite(Number(b.amount))||Number(b.amount)<=0)return s.status(400).json({error:'Select a customer, date and valid receipt amount.'});
+ const c=await pool.connect();try{await c.query('BEGIN');
+  const customer=await c.query('SELECT id FROM customers WHERE id=$1 FOR UPDATE',[b.customerId]);if(!customer.rows[0])throw Object.assign(new Error('Customer not found.'),{status:404});
+  let invoiceId=b.invoiceId||null;
+  if(invoiceId){const inv=await c.query('SELECT id,total,amount_paid,customer_id FROM invoices WHERE id=$1 FOR UPDATE',[invoiceId]);if(!inv.rows[0]||inv.rows[0].customer_id!==b.customerId)throw Object.assign(new Error('Invoice does not belong to this customer.'),{status:400});if(Number(b.amount)>Number(inv.rows[0].total)-Number(inv.rows[0].amount_paid))throw Object.assign(new Error('Receipt exceeds invoice balance.'),{status:400});await c.query('UPDATE invoices SET amount_paid=amount_paid+$1 WHERE id=$2',[b.amount,invoiceId]);}
+  const r=await c.query('INSERT INTO collections(customer_id,invoice_id,collection_date,amount,payment_mode,reference_notes,created_by) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING *',[b.customerId,invoiceId,b.date,b.amount,b.paymentMode||'Cash',String(b.notes||''),q.user.sub]);await c.query('COMMIT');s.status(201).json({collection:r.rows[0]});
+ }catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}
+}));
+app.post('/api/expenses',requireAuth,allowRoles('ADMIN','MANAGER'),ar(async(q,s)=>{const b=q.body;if(!isDate(b.date)||!String(b.category||'').trim()||!Number.isFinite(Number(b.amount))||Number(b.amount)<=0)return s.status(400).json({error:'Invalid expense.'});const r=await pool.query('INSERT INTO expenses(expense_date,category,description,amount,payment_mode,created_by) VALUES($1,$2,$3,$4,$5,$6) RETURNING *',[b.date,String(b.category),String(b.description||''),b.amount,b.paymentMode||'Cash',q.user.sub]);s.status(201).json({expense:r.rows[0]});}));
+app.get('/api/dashboard',requireAuth,ar(async(_q,s)=>{
+ const [stock,t]=await Promise.all([
+ pool.query(`SELECT p.id,p.name,p.opening_stock,COALESCE(pr.qty,0)::int produced,COALESCE(iv.qty,0)::int dispatched,COALESCE(d.qty,0)::int damaged,(p.opening_stock+COALESCE(pr.qty,0)-COALESCE(iv.qty,0)-COALESCE(d.qty,0))::int available FROM products p LEFT JOIN(SELECT product_id,SUM(quantity) qty FROM production_entries GROUP BY product_id)pr ON pr.product_id=p.id LEFT JOIN(SELECT product_id,SUM(quantity) qty FROM invoice_items GROUP BY product_id)iv ON iv.product_id=p.id LEFT JOIN(SELECT product_id,SUM(quantity) qty FROM damage_entries GROUP BY product_id)d ON d.product_id=p.id ORDER BY p.name`),
+ pool.query(`SELECT COALESCE((SELECT SUM(total) FROM invoices),0) sales,COALESCE((SELECT SUM(amount) FROM collections),0) collections,COALESCE((SELECT SUM(amount) FROM expenses),0) expenses,COALESCE((SELECT SUM(quantity) FROM production_entries),0) production,COALESCE((SELECT SUM(total-amount_paid) FROM invoices),0) invoice_balance`)
+ ]);s.json({stock:stock.rows,totals:t.rows[0]});
+}));
+app.get('/api/reports/summary',requireAuth,ar(async(q,s)=>{
+ const f=q.query.from||'1900-01-01',t=q.query.to||'2999-12-31';if(!isDate(f)||!isDate(t)||f>t)return s.status(400).json({error:'Invalid date range.'});
+ const r=await pool.query(`SELECT (SELECT COALESCE(SUM(total),0) FROM invoices WHERE invoice_date BETWEEN $1 AND $2) sales,(SELECT COALESCE(SUM(amount),0) FROM collections WHERE collection_date BETWEEN $1 AND $2) collections,(SELECT COALESCE(SUM(amount),0) FROM expenses WHERE expense_date BETWEEN $1 AND $2) expenses,(SELECT COALESCE(SUM(raw_material_cost+labour_cost+power_fuel_cost+other_cost),0) FROM production_entries WHERE production_date BETWEEN $1 AND $2) production_cost`,[f,t]);s.json({summary:r.rows[0]});
+}));
+app.use('/api',(_q,s)=>s.status(404).json({error:'API route not found.'}));
+app.use((e,_q,s,_n)=>{console.error(e);if(e.code==='23505')return s.status(409).json({error:'Duplicate record.'});if(e.code==='23503')return s.status(400).json({error:'Related record not found.'});s.status(e.status||500).json({error:e.status?e.message:'Server error. Check server logs.'});});
+app.listen(Number(process.env.PORT||3000),()=>console.log(`Vivek Brick ERP V2.1 running at http://localhost:${process.env.PORT||3000}`));
+'''
+(root/"server.js").write_text(server)
 
-<section id="backup" class="page">
-<h2>Backup & data safety</h2><div class="panel"><p>Data is saved in this browser on this device. Download a JSON backup regularly and keep a copy outside this device. Restore replaces the current data.</p><div class="actions"><button class="primary" id="downloadBackup">Download full JSON backup</button><button class="secondary" id="downloadCSV">Download bills CSV</button><label class="secondary" style="display:inline-flex;align-items:center;cursor:pointer">Restore JSON backup <input id="restoreFile" type="file" accept=".json,application/json" style="display:none"></label></div><p class="notice">This version does not automatically sync between mobile and computer. Browser local storage is not a shared multi-user database. For multi-device use, a secure online backend and login system are required.</p><p id="backupStatus" class="status"></p></div>
-</section>
-</main>
-<footer>Vivek Brick ERP · SK Fly Ash Bricks · Local browser edition</footer>
-<script>
-const PRODUCTS=['4 inch fly ash bricks','6 inch fly ash bricks','8 inch fly ash bricks'];
-const KEY='vivek_brick_erp_v1';
-const empty=()=>({opening:{[PRODUCTS[0]]:0,[PRODUCTS[1]]:0,[PRODUCTS[2]]:0},customers:[],bills:[],production:[],damages:[],collections:[],expenses:[],nextInvoice:1});
-let db=load();
-function load(){try{return {...empty(),...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch(e){return empty()}}
-function save(){localStorage.setItem(KEY,JSON.stringify(db));render()}
-const $=id=>document.getElementById(id), num=v=>Number(v)||0, money=v=>'₹'+num(v).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const today=()=>new Date().toISOString().slice(0,10);
-['billDate','prodDate','damageDate','collectionDate','expenseDate'].forEach(id=>$(id).value=today());
-function stock(p){return num(db.opening[p])+db.production.filter(x=>x.product===p).reduce((a,x)=>a+num(x.qty),0)-db.bills.filter(x=>x.product===p).reduce((a,x)=>a+num(x.qty),0)-db.damages.filter(x=>x.product===p).reduce((a,x)=>a+num(x.qty),0)}
-function customerName(id){return db.customers.find(c=>c.id===id)?.name||'Walk-in customer'}
-function customerTotals(id){let billed=db.bills.filter(b=>b.customerId===id).reduce((a,b)=>a+b.total,0),paid=db.collections.filter(c=>c.customerId===id).reduce((a,c)=>a+c.amount,0)+db.bills.filter(b=>b.customerId===id).reduce((a,b)=>a+b.paid,0);return {billed,paid,balance:billed-paid}}
-function fillCustomers(){let opts='<option value="">Walk-in / Select customer</option>'+db.customers.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');$('billCustomer').innerHTML=opts;$('collectionCustomer').innerHTML='<option value="">Select customer</option>'+db.customers.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}
-function rows(id,html){$(id).innerHTML=html||'<tr><td colspan="12" class="muted">No records yet</td></tr>'}
-function render(){
-fillCustomers();
-let totalStock=PRODUCTS.reduce((a,p)=>a+stock(p),0),production=db.production.reduce((a,x)=>a+num(x.qty),0),sales=db.bills.reduce((a,x)=>a+x.total,0),collections=db.collections.reduce((a,x)=>a+x.amount,0)+db.bills.reduce((a,x)=>a+x.paid,0),expenses=db.expenses.reduce((a,x)=>a+x.amount,0);
-$('mStock').textContent=totalStock.toLocaleString('en-IN');$('mProduction').textContent=production.toLocaleString('en-IN');$('mSales').textContent=money(sales);$('mCollections').textContent=money(collections);$('mExpenses').textContent=money(expenses);
-$('mPending').textContent=money(db.customers.reduce((a,c)=>a+customerTotals(c.id).balance,0)+db.bills.filter(b=>!b.customerId).reduce((a,b)=>a+b.total-b.paid,0));
-rows('dashStock',PRODUCTS.map(p=>`<tr><td>${p}</td><td>${num(db.opening[p])}</td><td>${db.production.filter(x=>x.product===p).reduce((a,x)=>a+x.qty,0)}</td><td>${db.bills.filter(x=>x.product===p).reduce((a,x)=>a+x.qty,0)}</td><td>${db.damages.filter(x=>x.product===p).reduce((a,x)=>a+x.qty,0)}</td><td><b>${stock(p)}</b></td></tr>`).join(''));
-rows('recentBills',db.bills.slice(-8).reverse().map(b=>`<tr><td>${esc(b.invoice)}</td><td>${b.date}</td><td>${esc(b.customer)}</td><td>${b.type}</td><td>${money(b.total)}</td><td>${money(b.total-b.paid)}</td></tr>`).join(''));
-rows('billRows',db.bills.slice().reverse().map(b=>`<tr><td>${esc(b.invoice)}</td><td>${b.date}</td><td>${esc(b.customer)}</td><td>${esc(b.product)}</td><td>${b.qty}</td><td>${b.type}</td><td>${money(b.total)}</td><td>${money(b.paid)}</td><td>${money(b.total-b.paid)}</td></tr>`).join(''));
-rows('productionRows',db.production.slice().reverse().map(x=>`<tr><td>${x.date}</td><td>${esc(x.product)}</td><td>${x.qty}</td><td>${money(x.cost)}</td><td>${esc(x.notes)}</td></tr>`).join(''));
-rows('damageRows',db.damages.slice().reverse().map(x=>`<tr><td>${x.date}</td><td>${esc(x.product)}</td><td>${x.qty}</td><td>${esc(x.notes)}</td></tr>`).join(''));
-rows('customerRows',db.customers.map(c=>{let t=customerTotals(c.id);return `<tr><td>${esc(c.name)}</td><td>${esc(c.mobile)}</td><td>${esc(c.address)}</td><td>${money(t.billed)}</td><td>${money(t.paid)}</td><td>${money(t.balance)}</td></tr>`}).join(''));
-rows('collectionRows',db.collections.slice().reverse().map(x=>`<tr><td>${x.date}</td><td>${esc(customerName(x.customerId))}</td><td>${money(x.amount)}</td><td>${esc(x.mode)}</td><td>${esc(x.notes)}</td></tr>`).join(''));
-rows('expenseRows',db.expenses.slice().reverse().map(x=>`<tr><td>${x.date}</td><td>${esc(x.category)}</td><td>${esc(x.desc)}</td><td>${money(x.amount)}</td><td>${esc(x.mode)}</td></tr>`).join(''));
-makeInvoice();calcBill();calcProd();report();
-}
-function makeInvoice(){$('invoiceNo').value='SK-'+String(db.nextInvoice).padStart(4,'0')}
-function calcBill(){let subtotal=num($('billQty').value)*num($('billRate').value),tax=$('billType').value==='GST'?subtotal*num($('gstRate').value)/100:0,total=subtotal+tax,paid=num($('billPaid').value);$('gstField').style.display=$('billType').value==='GST'?'block':'none';$('billCalc').textContent=`Subtotal: ${money(subtotal)} | GST: ${money(tax)} | Bill total: ${money(total)} | Balance: ${money(total-paid)}`}
-function calcProd(){let c=['rawCost','labourCost','powerCost','otherProdCost'].reduce((a,id)=>a+num($(id).value),0);$('prodTotal').textContent='Total production cost: '+money(c)}
-document.querySelectorAll('#nav button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('#nav button').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));b.classList.add('active');$(b.dataset.page).classList.add('active');if(b.dataset.page==='reports')report()}));
-['billQty','billRate','billPaid','billType','gstRate'].forEach(id=>$(id).addEventListener('input',calcBill));
-['rawCost','labourCost','powerCost','otherProdCost'].forEach(id=>$(id).addEventListener('input',calcProd));
-$('saveBill').onclick=()=>{let customerId=$('billCustomer').value||null,p=$('billProduct').value,qty=num($('billQty').value),rate=num($('billRate').value),paid=num($('billPaid').value),subtotal=qty*rate,tax=$('billType').value==='GST'?subtotal*num($('gstRate').value)/100:0,total=subtotal+tax;if(!qty||qty<1||rate<0)return alert('Enter a valid quantity and rate.');if(qty>stock(p))return alert(`Insufficient stock. Available ${stock(p)} bricks.`);if(paid>total)return alert('Received amount cannot exceed bill total.');if(!customerId&&!confirm('No customer selected. Save as walk-in customer?'))return;let b={invoice:$('invoiceNo').value,date:$('billDate').value,customerId,customer:customerName(customerId),type:$('billType').value,product:p,qty,rate,subtotal,tax,total,paid,mode:$('billMode').value};db.bills.push(b);db.nextInvoice++;if(paid>0)db.collections.push({date:b.date,customerId,amount:paid,mode:b.mode,notes:'Initial payment for '+b.invoice});save();alert('Bill saved successfully. Stock updated.');};
-$('saveProduction').onclick=()=>{let qty=num($('prodQty').value);if(qty<=0)return alert('Enter production quantity.');let cost=['rawCost','labourCost','powerCost','otherProdCost'].reduce((a,id)=>a+num($(id).value),0);db.production.push({date:$('prodDate').value,product:$('prodProduct').value,qty,cost,notes:$('prodNotes').value});save();$('prodQty').value='';$('prodNotes').value='';alert('Production entry saved.')};
-$('openingInputs').innerHTML=PRODUCTS.map((p,i)=>`<div><label>${p} — opening stock</label><input type="number" min="0" id="opening${i}" value="${num(db.opening[p])}"></div>`).join('');
-$('saveOpening').onclick=()=>{PRODUCTS.forEach((p,i)=>db.opening[p]=num($('opening'+i).value));save();alert('Opening stock saved.')};
-$('saveDamage').onclick=()=>{let qty=num($('damageQty').value),p=$('damageProduct').value;if(qty<=0)return alert('Enter damage quantity.');if(qty>stock(p))return alert('Damage quantity cannot exceed available stock.');db.damages.push({date:$('damageDate').value,product:p,qty,notes:$('damageNotes').value});save();$('damageQty').value='';$('damageNotes').value='';};
-$('saveCustomer').onclick=()=>{let name=$('custName').value.trim();if(!name)return alert('Enter customer name.');db.customers.push({id:'C'+Date.now(),name,mobile:$('custMobile').value,address:$('custAddress').value});save();['custName','custMobile','custAddress'].forEach(id=>$(id).value='');};
-$('saveCollection').onclick=()=>{let id=$('collectionCustomer').value,amount=num($('collectionAmount').value);if(!id)return alert('Select a customer.');if(amount<=0)return alert('Enter a valid amount.');let due=customerTotals(id).balance;if(amount>due&&!confirm(`This collection is higher than the current outstanding (${money(due)}). Continue?`))return;db.collections.push({date:$('collectionDate').value,customerId:id,amount,mode:$('collectionMode').value,notes:$('collectionNotes').value});save();$('collectionAmount').value='';$('collectionNotes').value='';};
-$('saveExpense').onclick=()=>{let amount=num($('expenseAmount').value);if(amount<=0)return alert('Enter a valid expense amount.');db.expenses.push({date:$('expenseDate').value,category:$('expenseCategory').value,desc:$('expenseDesc').value,amount,mode:$('expenseMode').value});save();$('expenseAmount').value='';$('expenseDesc').value='';};
-function inRange(date){let from=$('fromDate').value,to=$('toDate').value;return (!from||date>=from)&&(!to||date<=to)}
-function report(){let bills=db.bills.filter(x=>inRange(x.date)),cols=db.collections.filter(x=>inRange(x.date)),ex=db.expenses.filter(x=>inRange(x.date)),prods=db.production.filter(x=>inRange(x.date));let s=bills.reduce((a,x)=>a+x.total,0),c=cols.reduce((a,x)=>a+x.amount,0),e=ex.reduce((a,x)=>a+x.amount,0),pc=prods.reduce((a,x)=>a+x.cost,0);$('rSales').textContent=money(s);$('rCollections').textContent=money(c);$('rExpenses').textContent=money(e);$('rProductionCost').textContent=money(pc);$('profitText').textContent=`Estimated operating result for selected period: ${money(s-e-pc)} (sales − business expenses − production costs). Collections are cash receipts and are not added to sales again.`;rows('reportRows',bills.map(b=>`<tr><td>${b.date}</td><td>${esc(b.invoice)}</td><td>${esc(b.customer)}</td><td>${b.type}</td><td>${money(b.total)}</td></tr>`).join(''))}
-$('applyReport').onclick=report;$('clearReport').onclick=()=>{$('fromDate').value='';$('toDate').value='';report()};
-function download(name,data,type){let blob=new Blob([data],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url)}
-$('downloadBackup').onclick=()=>download('Vivek_Brick_ERP_Backup_'+today()+'.json',JSON.stringify(db,null,2),'application/json');
-$('downloadCSV').onclick=()=>{let cols=['invoice','date','customer','type','product','qty','rate','subtotal','tax','total','paid','mode'],csv=[cols.join(','),...db.bills.map(b=>cols.map(k=>'"'+String(b[k]??'').replace(/"/g,'""')+'"').join(','))].join('\n');download('Vivek_Brick_ERP_Bills.csv',csv,'text/csv')};
-$('restoreFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let data=JSON.parse(await f.text());if(!data.opening||!Array.isArray(data.bills)||!Array.isArray(data.customers))throw Error('Invalid backup format');if(!confirm('Restore will replace all current ERP data. Continue?'))return;db={...empty(),...data};save();$('openingInputs').innerHTML=PRODUCTS.map((p,i)=>`<div><label>${p} — opening stock</label><input type="number" min="0" id="opening${i}" value="${num(db.opening[p])}"></div>`).join('');$('backupStatus').textContent='Backup restored successfully.'}catch(err){alert('Could not restore this file: '+err.message)}e.target.value=''};
-let lastPrint=null;$('printBill').onclick=()=>{let b=db.bills[db.bills.length-1];if(!b)return alert('No saved bill to print.');let w=window.open('','_blank');w.document.write(`<html><head><title>${b.invoice}</title><style>body{font:14px Arial;padding:30px}h2{text-align:center}table{width:100%;border-collapse:collapse}td,th{padding:9px;border:1px solid #aaa;text-align:left}.r{text-align:right}</style></head><body><h2>SK FLY ASH BRICKS</h2><p style="text-align:center">Customer invoice · ${b.type}</p><hr><p><b>Invoice:</b> ${esc(b.invoice)} &nbsp; <b>Date:</b> ${b.date}</p><p><b>Customer:</b> ${esc(b.customer)}</p><table><tr><th>Product</th><th>Qty</th><th>Rate</th><th>Amount</th></tr><tr><td>${esc(b.product)}</td><td>${b.qty}</td><td>${money(b.rate)}</td><td>${money(b.subtotal)}</td></tr></table><p class="r">Tax: ${money(b.tax)}</p><h3 class="r">Total: ${money(b.total)}</h3><p class="r">Paid: ${money(b.paid)} | Balance: ${money(b.total-b.paid)}</p><p>Payment mode: ${esc(b.mode)}</p><p>Thank you for your business.</p><script>window.print()<\/script></body></html>`);w.document.close()};
-render();
-</script>
-</body></html>'''
+html = r'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Vivek Brick ERP 2.1</title><link rel="stylesheet" href="styles.css"></head>
+<body><header><div><h1>Vivek Brick ERP</h1><p>Non-GST Billing · Customer Accounts · SK Fly Ash Bricks</p></div><div id="userBox" class="hidden"><span id="who"></span> <button id="logout" class="light">Log out</button></div></header>
+<main><section id="loginPanel" class="panel login"><h2>Administrator / Staff Login</h2><form id="loginForm"><label>Username<input name="username" required autocomplete="username"></label><label>Password<input name="password" type="password" required autocomplete="current-password"></label><button class="primary">Sign in</button><p id="loginError" class="error"></p></form></section>
+<section id="appPanel" class="hidden"><nav><button data-tab="dashboard" class="active">Dashboard</button><button data-tab="billing">New Bill</button><button data-tab="invoices">Bill Register</button><button data-tab="customers">Customers & Ledger</button><button data-tab="collections">Receipts</button><button data-tab="production">Production</button><button data-tab="stock">Stock</button><button data-tab="expenses">Expenses</button><button data-tab="reports">Reports</button></nav>
+<section id="dashboard" class="tab panel"><h2>Business dashboard</h2><div id="metrics" class="cards"></div><h3>Stock by product</h3><div id="stockDash"></div><h3>Recent invoices</h3><div id="recentBills"></div></section>
+<section id="billing" class="tab panel hidden"><h2>Create Non-GST customer invoice</h2><form id="invoiceForm"><div class="formgrid"><label>Customer<select name="customerId" id="invoiceCustomer"><option value="">Walk-in customer</option></select></label><label>Invoice date<input type="date" name="date" required></label><label>Payment mode<select name="paymentMode"><option>Cash</option><option>UPI</option><option>Bank Transfer</option><option>Credit</option><option>Other</option></select></label><label>Amount received now (₹)<input type="number" name="amountPaid" min="0" step=".01" value="0"></label><label class="wide">Notes<input name="notes"></label></div><h3>Invoice items</h3><div id="invoiceLines"></div><div class="actions"><button type="button" id="addLine" class="secondary">+ Add product line</button></div><div class="invoice-total" id="invoiceTotal">Total: ₹0.00 · Balance: ₹0.00</div><div class="actions"><button class="primary">Save invoice</button></div></form><p id="invoiceMsg"></p><div id="printArea"></div></section>
+<section id="invoices" class="tab panel hidden"><h2>Bill register</h2><div class="formgrid"><label>From<input type="date" id="invoiceFrom"></label><label>To<input type="date" id="invoiceTo"></label><button id="loadInvoices" class="primary">Filter invoices</button></div><div id="invoiceList"></div></section>
+<section id="customers" class="tab panel hidden"><h2>Customer master</h2><form id="customerForm" class="formgrid"><label>Customer name<input name="name" required></label><label>Mobile<input name="mobile"></label><label>Address<input name="address"></label><button class="primary">Save customer</button></form><div id="customerList"></div><hr><h3>Customer ledger</h3><div class="formgrid"><label>Select customer<select id="ledgerCustomer"></select></label><button id="loadLedger" class="primary">View ledger</button></div><div id="ledgerData"></div></section>
+<section id="collections" class="tab panel hidden"><h2>Record payment receipt</h2><form id="collectionForm" class="formgrid"><label>Customer<select name="customerId" id="receiptCustomer" required></select></label><label>Against invoice (optional)<select name="invoiceId" id="receiptInvoice"><option value="">General customer receipt</option></select></label><label>Date<input type="date" name="date" required></label><label>Amount received (₹)<input name="amount" type="number" min=".01" step=".01" required></label><label>Payment mode<select name="paymentMode"><option>Cash</option><option>UPI</option><option>Bank Transfer</option><option>Other</option></select></label><label>Reference / notes<input name="notes"></label><button class="primary">Save receipt</button></form><p id="receiptMsg"></p></section>
+<section id="production" class="tab panel hidden"><h2>Production entry</h2><form id="productionForm" class="formgrid"><label>Product<select name="productId" id="productionProduct"></select></label><label>Date<input type="date" name="date" required></label><label>Quantity<input type="number" name="quantity" min="1" required></label><label>Raw material cost<input type="number" name="rawMaterialCost" min="0" step=".01" value="0"></label><label>Labour cost<input type="number" name="labourCost" min="0" step=".01" value="0"></label><label>Power / fuel<input type="number" name="powerFuelCost" min="0" step=".01" value="0"></label><label>Other cost<input type="number" name="otherCost" min="0" step=".01" value="0"></label><label>Remarks<input name="remarks"></label><button class="primary">Save production</button></form><p id="prodMsg"></p></section>
+<section id="stock" class="tab panel hidden"><h2>Stock position</h2><div id="stockTable"></div></section>
+<section id="expenses" class="tab panel hidden"><h2>Business expense</h2><form id="expenseForm" class="formgrid"><label>Date<input type="date" name="date" required></label><label>Category<select name="category"><option>Transport Charges</option><option>Diesel / Fuel</option><option>Raw Materials</option><option>Electricity</option><option>Repairs & Maintenance</option><option>Loading / Unloading</option><option>Other</option></select></label><label>Description<input name="description"></label><label>Amount (₹)<input name="amount" type="number" min=".01" step=".01" required></label><label>Payment mode<select name="paymentMode"><option>Cash</option><option>UPI</option><option>Bank Transfer</option><option>Other</option></select></label><button class="primary">Save expense</button></form><p id="expenseMsg"></p></section>
+<section id="reports" class="tab panel hidden"><h2>Sales & accounts reports</h2><form id="reportForm" class="formgrid"><label>From<input type="date" name="from"></label><label>To<input type="date" name="to"></label><button class="primary">Load report</button></form><div id="reportData"></div><p class="muted">Simple operating estimate: sales less recorded business expenses and production costs. This is not a statutory or audited profit-and-loss statement.</p></section><p id="globalMsg" role="status"></p></section></main><script src="app.js"></script></body></html>'''
+(root/"public/index.html").write_text(html)
 
-path = Path("/mnt/data/Vivek_Brick_ERP.html")
-path.write_text(html, encoding="utf-8")
-print(f"Created {path} ({path.stat().st_size:,} bytes)")
+css = r'''*{box-sizing:border-box}body{margin:0;background:#f1f5f9;color:#172033;font:14px Arial,sans-serif}header{background:#172554;color:white;padding:18px 5%;display:flex;justify-content:space-between;align-items:center;gap:12px}header h1{margin:0 0 4px;font-size:23px}header p{margin:0;color:#dbeafe}main{max-width:1250px;margin:22px auto;padding:0 16px}.panel{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:20px;margin-bottom:16px;box-shadow:0 2px 8px #0f172a08}h2{margin-top:0}h3{margin:20px 0 10px}nav{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}button{border:0;border-radius:7px;padding:10px 14px;cursor:pointer;font-weight:600}.primary{background:#1d4ed8;color:white}.secondary{background:#e2e8f0;color:#1e293b}.light{background:#dbeafe;color:#1e3a8a}nav button{background:#e2e8f0;color:#1e293b}nav button.active{background:#1d4ed8;color:white}label{display:flex;flex-direction:column;gap:5px;font-weight:600;color:#475569;font-size:12px}input,select{padding:10px;border:1px solid #cbd5e1;border-radius:7px;font:inherit;min-width:0;width:100%}.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:12px;align-items:end}.wide{grid-column:1/-1}.login{max-width:430px;margin:55px auto}.login form{display:grid;gap:14px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px}.metric{background:#f8fafc;border:1px solid #e2e8f0;padding:15px;border-radius:9px}.metric small{display:block;color:#64748b;margin-bottom:8px}.metric strong{font-size:21px}.hidden{display:none!important}.muted{color:#64748b}.error{color:#b91c1c}.good{color:#15803d}.actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.line-row{display:grid;grid-template-columns:minmax(180px,2fr) minmax(85px,1fr) minmax(100px,1fr) minmax(110px,1fr) auto;gap:8px;align-items:end;margin:8px 0;padding:10px;background:#f8fafc;border-radius:8px}.line-total{padding:10px 4px;font-weight:bold}.invoice-total{font-size:18px;font-weight:bold;text-align:right;padding:14px;background:#eff6ff;border-radius:8px;margin-top:12px}table{width:100%;border-collapse:collapse;margin-top:12px;min-width:650px}th,td{text-align:left;padding:10px;border-bottom:1px solid #e2e8f0}th{background:#f8fafc;color:#475569}.tablewrap{overflow:auto}hr{border:0;border-top:1px solid #e2e8f0;margin:20px 0}.receipt{border:1px solid #cbd5e1;padding:22px;margin:15px 0;background:white}.receipt h2{text-align:center}.receipt .brand{text-align:center}.receipt table{min-width:0}.right{text-align:right}@media(max-width:650px){header{align-items:flex-start;flex-direction:column}.panel{padding:14px}.line-row{grid-template-columns:1fr 1fr}.line-row label:first-child{grid-column:1/-1}.line-row .line-total{grid-column:1}.formgrid{grid-template-columns:1fr}}@media print{body{background:white}header,nav,main>section:not(#appPanel),#appPanel>.tab:not(#billing),#invoiceForm,#invoiceMsg,#printArea~*{display:none!important}#billing{display:none!important}#printArea{display:block!important}.receipt{border:0}}'''
+(root/"public/styles.css").write_text(css)
+
+js = r'''const $=id=>document.getElementById(id);let me=null,products=[],customers=[];
+const today=new Date().toISOString().slice(0,10);document.querySelectorAll('input[type=date]').forEach(x=>x.value=today);
+async function api(path,opt={}){const r=await fetch('/api'+path,{credentials:'same-origin',headers:{'Content-Type':'application/json',...(opt.headers||{})},...opt});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Request failed');return d;}
+const money=n=>'₹'+Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function msg(id,t,ok=true){$(id).textContent=t;$(id).className=ok?'good':'error';}
+function table(h,rs){return `<div class="tablewrap"><table><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rs.length?rs.map(r=>`<tr>${r.map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${h.length}">No records found</td></tr>`}</tbody></table></div>`;}
+async function init(){try{const d=await api('/auth/me');loginDone(d.user);}catch{$('loginPanel').classList.remove('hidden');}}
+$('loginForm').onsubmit=async e=>{e.preventDefault();try{let d=await api('/auth/login',{method:'POST',body:JSON.stringify(Object.fromEntries(new FormData(e.target)))});loginDone(d.user);}catch(x){msg('loginError',x.message,false);}};
+$('logout').onclick=async()=>{await api('/auth/logout',{method:'POST'});location.reload();};
+function loginDone(u){me=u;$('loginPanel').classList.add('hidden');$('appPanel').classList.remove('hidden');$('userBox').classList.remove('hidden');$('who').textContent=u.name+' · '+u.role;loadData();}
+document.querySelectorAll('nav [data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.tab').forEach(x=>x.classList.add('hidden'));b.classList.add('active');$(b.dataset.tab).classList.remove('hidden');if(b.dataset.tab==='invoices')loadInvoices();if(b.dataset.tab==='reports')$('reportForm').requestSubmit();});
+async function loadData(){try{let [p,c]=await Promise.all([api('/products'),api('/customers')]);products=p.products;customers=c.customers;fillSelects();addLine();await Promise.all([dashboard(),loadCustomers()]);}catch(e){msg('globalMsg',e.message,false);}}
+function fillSelects(){const po=products.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');$('productionProduct').innerHTML=po;$('invoiceCustomer').innerHTML='<option value="">Walk-in customer</option>'+customers.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');$('ledgerCustomer').innerHTML=customers.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');$('receiptCustomer').innerHTML='<option value="">Select customer</option>'+customers.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');}
+async function dashboard(){let d=await api('/dashboard'),t=d.totals;$('metrics').innerHTML=[['Sales',money(t.sales)],['Collections',money(t.collections)],['Expenses',money(t.expenses)],['Produced',Number(t.production).toLocaleString()+' bricks'],['Customer outstanding',money(t.invoice_balance)]].map(([a,b])=>`<div class="metric"><small>${a}</small><strong>${b}</strong></div>`).join('');$('stockDash').innerHTML=table(['Product','Opening','Produced','Dispatched','Damaged','Available'],d.stock.map(x=>[x.name,x.opening_stock,x.produced,x.dispatched,x.damaged,x.available]));}
+async function loadCustomers(){let d=await api('/customers');customers=d.customers;fillSelects();$('customerList').innerHTML=table(['Customer','Mobile','Billed','Received','Balance','Ledger'],customers.map(c=>[c.name,c.mobile||'',money(c.billed),money(c.collected),money(c.outstanding),`Open ledger` ]));}
+$('customerForm').onsubmit=async e=>{e.preventDefault();try{await api('/customers',{method:'POST',body:JSON.stringify(Object.fromEntries(new FormData(e.target)))});e.target.reset();await loadCustomers();msg('globalMsg','Customer saved.');}catch(x){msg('globalMsg',x.message,false);}};
+function addLine(){let row=document.createElement('div');row.className='line-row';row.innerHTML=`<label>Product<select class="lp">${products.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></label><label>Quantity<input class="lq" type="number" min="1" value="100"></label><label>Rate (₹)<input class="lr" type="number" min="0" step=".01" value="0"></label><div class="line-total">₹0.00</div><button type="button" class="danger remove">Remove</button>`;row.querySelectorAll('input,select').forEach(x=>x.addEventListener('input',calcInvoice));row.querySelector('.remove').onclick=()=>{if($('invoiceLines').children.length>1)row.remove();calcInvoice();};$('invoiceLines').appendChild(row);calcInvoice();}
+$('addLine').onclick=addLine;
+function getLines(){return [...$('invoiceLines').children].map(r=>({productId:r.querySelector('.lp').value,quantity:Number(r.querySelector('.lq').value),rate:Number(r.querySelector('.lr').value)}));}
+function calcInvoice(){let sum=0;[...$('invoiceLines').children].forEach(r=>{let line=Number(r.querySelector('.lq').value||0)*Number(r.querySelector('.lr').value||0);sum+=line;r.querySelector('.line-total').textContent=money(line);});let paid=Number($('invoiceForm').amountPaid.value||0);$('invoiceTotal').textContent=`Non-GST Total: ${money(sum)} · Received: ${money(paid)} · Balance: ${money(sum-paid)}`;}
+$('invoiceForm').addEventListener('input',calcInvoice);
+$('invoiceForm').onsubmit=async e=>{e.preventDefault();let f=Object.fromEntries(new FormData(e.target));let body={customerId:f.customerId||null,date:f.date,billingType:'NON_GST',paymentMode:f.paymentMode,amountPaid:Number(f.amountPaid||0),notes:f.notes,items:getLines()};try{let d=await api('/invoices',{method:'POST',body:JSON.stringify(body)});msg('invoiceMsg',`Invoice ${d.invoice.invoice_number} saved.`);showPrint(d.invoice,d.invoice.items,customers.find(c=>c.id===body.customerId));e.target.reset();e.target.date.value=today;$('invoiceLines').innerHTML='';addLine();await dashboard();await loadCustomers();}catch(x){msg('invoiceMsg',x.message,false);}};
+function showPrint(inv,items,customer){$('printArea').innerHTML=`<div class="receipt" id="receipt"><div class="brand"><h2>Vivek Brick ERP</h2><b>Customer Invoice · NON-GST</b><p>Fly Ash Bricks</p></div><hr><p><b>Invoice:</b> ${esc(inv.invoice_number)} <span style="float:right"><b>Date:</b> ${esc(inv.invoice_date)}</span></p><p><b>Customer:</b> ${esc(customer?.name||'Walk-in customer')}</p><p><b>Mobile:</b> ${esc(customer?.mobile||'')}</p>${table(['Product','Quantity','Rate','Amount'],items.map(i=>[i.name||i.product,i.quantity,money(i.rate),money(i.line||i.line_total)]))}<h3 class="right">Total: ${money(inv.total)}</h3><p class="right">Received: ${money(inv.amount_paid)} | Balance: ${money(Number(inv.total)-Number(inv.amount_paid))}</p><p>Payment mode: ${esc(inv.payment_mode||'')}</p><p style="text-align:center">Thank you for your business.</p><button class="primary no-print" onclick="window.print()">Print invoice</button></div>`;}
+async function loadInvoices(){let from=$('invoiceFrom').value||'1900-01-01',to=$('invoiceTo').value||'2999-12-31';try{let d=await api('/invoices?'+new URLSearchParams({from,to}));$('invoiceList').innerHTML=table(['Invoice','Date','Customer','Items','Total','Paid','Balance','Print'],d.invoices.map(i=>[i.invoice_number,i.invoice_date,i.customer,i.items.map(x=>`${x.product} × ${x.quantity}`).join('; '),money(i.total),money(i.amount_paid),money(i.balance),'Print / View']));}catch(e){msg('globalMsg',e.message,false);}}
+$('loadInvoices').onclick=loadInvoices;
+$('customerList').addEventListener('click',async e=>{let tr=e.target.closest('tr');if(!tr)return;let index=[...$('customerList').querySelectorAll('tbody tr')].indexOf(tr),c=customers[index];if(c){$('ledgerCustomer').value=c.id;loadLedger();}});
+$('loadLedger').onclick=loadLedger;
+async function loadLedger(){let id=$('ledgerCustomer').value;if(!id)return;try{let d=await api('/customers/'+id+'/ledger');$('ledgerData').innerHTML=`<h3>${esc(d.customer.name)} · Closing balance ${money(d.closing_balance)}</h3>`+table(['Date','Type','Reference','Debit','Credit','Balance'],d.entries.map(x=>[x.entry_date,x.entry_type,x.reference,money(x.debit),money(x.credit),money(x.running_balance)]));}catch(e){msg('globalMsg',e.message,false);}}
+$('receiptCustomer').onchange=async()=>{let id=$('receiptCustomer').value;$('receiptInvoice').innerHTML='<option value="">General customer receipt</option>';if(!id)return;let d=await api('/invoices');$('receiptInvoice').innerHTML+='<option value="">General customer receipt</option>'+d.invoices.filter(i=>i.customer_id===id&&Number(i.balance)>0).map(i=>`<option value="${i.id}">${i.invoice_number} · Due ${money(i.balance)}</option>`).join('');};
+$('collectionForm').onsubmit=async e=>{e.preventDefault();let b=Object.fromEntries(new FormData(e.target));try{await api('/collections',{method:'POST',body:JSON.stringify(b)});msg('receiptMsg','Receipt saved.');e.target.reset();e.target.date.value=today;await loadCustomers();}catch(x){msg('receiptMsg',x.message,false);}};
+$('productionForm').onsubmit=async e=>{e.preventDefault();try{await api('/production',{method:'POST',body:JSON.stringify(Object.fromEntries(new FormData(e.target)))});msg('prodMsg','Production saved.');e.target.reset();e.target.date.value=today;await dashboard();}catch(x){msg('prodMsg',x.message,false);}};
+$('expenseForm').onsubmit=async e=>{e.preventDefault();try{await api('/expenses',{method:'POST',body:JSON.stringify(Object.fromEntries(new FormData(e.target)))});msg('expenseMsg','Expense saved.');e.target.reset();e.target.date.value=today;}catch(x){msg('expenseMsg',x.message,false);}};
+$('reportForm').onsubmit=async e=>{e.preventDefault();try{let d=Object.fromEntries(new FormData(e.target)),r=await api('/reports/summary?'+new URLSearchParams(d)),x=r.summary,profit=Number(x.sales)-Number(x.expenses)-Number(x.production_cost);$('reportData').innerHTML=`<div class="cards">${[['Sales',x.sales],['Collections',x.collections],['Business expenses',x.expenses],['Production cost',x.production_cost],['Estimated operating result',profit]].map(([a,b])=>`<div class="metric"><small>${a}</small><strong>${money(b)}</strong></div>`).join('')}</div>`;}catch(x){msg('globalMsg',x.message,false);}};
+init();
+'''
+(root/"public/app.js").write_text(js)
+
+readme = r'''# Vivek Brick ERP Version 2.1 — Non-GST Billing & Accounts
+
+Invoice business name: **Vivek Brick ERP**  
+Billing edition: **Non-GST only**  
+Products: 4-inch, 6-inch and 8-inch fly ash bricks  
+Database: PostgreSQL  
+Backend: Node.js + Express  
+Frontend: HTML, CSS and JavaScript
+
+## Features in this source package
+- User login with bcrypt password hashes and role-based API restrictions.
+- Admin can create users through `POST /api/users`.
+- Customer master and customer ledger.
+- Multi-product Non-GST invoices (up to 30 lines per invoice).
+- Automatic invoice number generation using a PostgreSQL sequence.
+- Stock validation for every invoice line and automatic stock deduction through invoice items.
+- Initial payment and later receipt entries.
+- Optional receipt allocation against an invoice; invoice paid amount is updated transactionally.
+- Production and damage entries.
+- Business expenses.
+- Dashboard and date-filtered sales / collections / expenses / production-cost summary.
+- Browser print layout for invoice print-to-PDF.
+
+## Requirements
+Node.js 18+, PostgreSQL 14+.
+
+## Install
+1. Create PostgreSQL database:
+   `CREATE DATABASE vivek_brick_erp;`
+2. Copy `.env.example` to `.env`; edit `DATABASE_URL`.
+3. Set `JWT_SECRET` to a private random value of at least 32 characters.
+4. Run `npm install`
+5. Run `npm run db:init`
+6. Create admin.
+
+Linux/macOS:
+```bash
+ADMIN_NAME="ERP Administrator" ADMIN_USERNAME="admin" ADMIN_PASSWORD="SetYourOwnStrongPassword123!" node scripts-create-admin.js
+```
+Windows PowerShell:
+```powershell
+$env:ADMIN_NAME="ERP Administrator"
+$env:ADMIN_USERNAME="admin"
+$env:ADMIN_PASSWORD="SetYourOwnStrongPassword123!"
+node scripts-create-admin.js
+```
+7. Run `npm start`
+8. Open `http://localhost:3000`
+
+Never use the sample password in production. Use a unique password of 10+ characters. `.env` must remain private.
+
+## Create staff / manager users
+Authenticated ADMIN:
+`POST /api/users`
+```json
+{"fullName":"Factory Staff","username":"staff01","password":"UseYourOwnStrongPassword123!","role":"STAFF"}
+```
+Roles: `ADMIN`, `MANAGER`, `STAFF`. Role checks are enforced by API middleware. Admin is the only role allowed to create users. Production, damage and expense entry are limited to Admin/Manager.
+
+## Main API
+- `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`
+- `POST /api/users` (ADMIN)
+- `GET/POST /api/customers`
+- `GET /api/customers/:id/ledger`
+- `GET /api/products`, `GET /api/stock`
+- `POST /api/invoices` — body includes `items: [{productId, quantity, rate}]`
+- `GET /api/invoices?from=YYYY-MM-DD&to=YYYY-MM-DD`
+- `GET /api/invoices/:id`
+- `POST /api/collections` — optional `invoiceId` to allocate to one invoice
+- `POST /api/production` (ADMIN/MANAGER)
+- `POST /api/damages` (ADMIN/MANAGER)
+- `POST /api/expenses` (ADMIN/MANAGER)
+- `GET /api/dashboard`
+- `GET /api/reports/summary?from=YYYY-MM-DD&to=YYYY-MM-DD`
+
+## Important accounting and compliance notes
+- This release is explicitly Non-GST only. It does not generate a GST tax invoice.
+- The print button uses the browser print dialog; select “Save as PDF” to create a PDF copy.
+- The customer ledger shows invoice debits and receipts as credits. The customer outstanding report is based on invoices less collections.
+- A customer receipt may be unallocated or allocated to one invoice. Allocated receipts update that invoice's paid amount in the same database transaction.
+- This is a starter ERP, not an audited accounting package. The P&L is a simple estimate and does not include all accounting adjustments, inventory valuation, depreciation, tax, or accrual accounting.
+- Invoice cancel/credit-note workflow, editing/reversal audit trail, supplier purchases, labour attendance, full accounting ledger, CSV export and financial-year configuration are not yet included.
+- No automated offline sync or APK package is included in this version. This is a server-hosted web application.
+- For public deployment use HTTPS, `COOKIE_SECURE=true`, a strong secret, firewall-restricted PostgreSQL, individual user accounts, encrypted backups, and tested restore procedures. Do not expose PostgreSQL directly to the internet.
+- Verify any statutory, tax or business-accounting requirements with a qualified accountant before using business records for filings.
+
+## Data model
+See `schema.sql`. Stock calculation:
+Opening stock + production − invoice dispatch − damaged/rejected quantity.
+Collections are cash receipts and are not additional sales revenue.
+'''
+(root/"README.md").write_text(readme)
+
+(root/"START-WINDOWS.bat").write_text('@echo off\r\nif not exist .env (echo Configure .env first & pause & exit /b 1)\r\nnpm start\r\npause\r\n')
+zip_path=Path("/mnt/data/Vivek_Brick_ERP_V2_1_Source.zip")
+with zipfile.ZipFile(zip_path,"w",zipfile.ZIP_DEFLATED) as z:
+    for p in root.rglob("*"):
+        if p.is_file(): z.write(p,Path(root.name)/p.relative_to(root))
+print("Created:",zip_path, "size:",zip_path.stat().st_size)
+print("Files:",len([p for p in root.rglob("*") if p.is_file()]))
